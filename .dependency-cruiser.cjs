@@ -207,7 +207,7 @@ module.exports = {
     // Which modules to exclude
     exclude: {
       // path: an array of regular expressions in strings to match against
-      path: ['(?:^|/)dist/', '(?:^|/)reports/', '(?:^|/)coverage/'],
+      path: ['(?:^|/)dist/', '(?:^|/)dev-dist/', '(?:^|/)reports/', '(?:^|/)coverage/'],
     },
 
     // Which modules to exclusively include (array of regular expressions in strings)

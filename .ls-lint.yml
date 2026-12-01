@@ -20,6 +20,9 @@ ignore:
   - dist
   - '**/dist'
   - '**/dist/**'
+  - dev-dist
+  - '**/dev-dist'
+  - '**/dev-dist/**'
   - reports
   - '**/reports'
   - '**/reports/**'
