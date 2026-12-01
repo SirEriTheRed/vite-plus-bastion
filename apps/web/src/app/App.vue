@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <template>
-  <div class="text-text">
+  <div class="text-text" :class="{ dark: isDark }">
     <a href="#main" class="sr-only absolute top-0 left-0 focus:not-sr-only">Skip to main</a>
     <nav-bar :items="navItems" />
     <router-view />
@@ -13,8 +13,10 @@ SPDX-License-Identifier: MIT
 
 <script setup lang="ts">
 import NavBar from '../shared/components/NavBar.vue';
+import { useDark } from '@vueuse/core';
 import type { NavItem } from '../shared/types/nav-bar.types';
 
+const isDark = useDark();
 const navItems: NavItem[] = [
   {
     label: 'Services',
