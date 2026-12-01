@@ -26,7 +26,7 @@
     "cleanup": "rm -rf dist reports",
     "dev": "vp dev",
     "preview": "vp preview",
-    "pwa:assets": "npx pwa-asset-generator public/favicon.svg public/pwa/",
+    "pwa:assets": "cd public && npx pwa-asset-generator favicon.svg pwa/",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:coverage:watch": "vitest --coverage",

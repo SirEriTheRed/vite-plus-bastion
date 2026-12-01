@@ -39,13 +39,13 @@ export default defineConfig({
         ],
         screenshots: [
           {
-            src: '/apple-splash-2732-2048.jpg',
+            src: '/pwa/apple-splash-2732-2048.jpg',
             sizes: '2732x2048',
             type: 'image/jpeg',
             form_factor: 'wide',
           },
           {
-            src: '/apple-splash-1170-2532.jpg',
+            src: '/pwa/apple-splash-1170-2532.jpg',
             sizes: '1170x2532',
             type: 'image/jpeg',
           },
