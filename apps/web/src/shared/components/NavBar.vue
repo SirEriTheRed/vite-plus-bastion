@@ -1,10 +1,8 @@
 <!--
 SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
-SPDX-FileContributor: Azelann Borde
 
 SPDX-License-Identifier: MIT
 -->
-
 <template>
   <header
     @mouseleave="openNavItem = null"
@@ -169,6 +167,40 @@ SPDX-License-Identifier: MIT
           </ul>
           <div class="flex flex-row gap-6 max-md:w-full max-md:px-6">
             <button
+              @click="toggleDark()"
+              class="flex h-12 flex-row items-center justify-center rounded-full border border-border bg-bg p-1 text-text transition-colors"
+              aria-label="Toggle dark mode"
+            >
+              <svg
+                class="p-0.5 transition-[background-color,color] duration-200 motion-reduce:transition-none"
+                :class="{ 'rounded-full bg-text text-bg': !isDark }"
+                xmlns="http://www.w3.org/2000/svg"
+                width="2em"
+                height="2em"
+                viewBox="0 0 24 24"
+              >
+                <path d="M0 0h24v24H0z" fill="none" />
+                <path
+                  fill="currentColor"
+                  d="M8.463 15.538Q7 14.075 7 12t1.463-3.537T12 7t3.538 1.463T17 12t-1.463 3.538T12 17t-3.537-1.463M5 13H1v-2h4zm18 0h-4v-2h4zM11 5V1h2v4zm0 18v-4h2v4zM6.4 7.75L3.875 5.325L5.3 3.85l2.4 2.5zm12.3 12.4l-2.425-2.525L17.6 16.25l2.525 2.425zM16.25 6.4l2.425-2.525L20.15 5.3l-2.5 2.4zM3.85 18.7l2.525-2.425L7.75 17.6l-2.425 2.525z"
+                />
+              </svg>
+              <svg
+                class="p-0.5 transition-[background-color,color] duration-200 motion-reduce:transition-none"
+                :class="{ 'rounded-full bg-text text-bg': isDark }"
+                xmlns="http://www.w3.org/2000/svg"
+                width="2em"
+                height="2em"
+                viewBox="0 0 24 24"
+              >
+                <path d="M0 0h24v24H0z" fill="none" />
+                <path
+                  fill="currentColor"
+                  d="M12 21q-3.75 0-6.375-2.625T3 12t2.625-6.375T12 3q.35 0 .688.025t.662.075q-1.025.725-1.638 1.888T11.1 7.5q0 2.25 1.575 3.825T16.5 12.9q1.375 0 2.525-.613T20.9 10.65q.05.325.075.662T21 12q0 3.75-2.625 6.375T12 21"
+                />
+              </svg>
+            </button>
+            <button
               class="h-12 items-center justify-between rounded-full border border-border bg-bg px-4 text-lg font-semibold text-text"
             >
               Login
@@ -198,9 +230,12 @@ SPDX-License-Identifier: MIT
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
+import { useDark, useToggle } from '@vueuse/core';
 import type { NavItem } from '../types/nav-bar.types';
 import NavDropdown from './NavDropdown.vue';
 
+const isDark = useDark();
+const toggleDark = useToggle(isDark);
 const isOpen = ref(false);
 const isHidden = ref(false);
 const openNavItem = ref<NavItem | null>(null);

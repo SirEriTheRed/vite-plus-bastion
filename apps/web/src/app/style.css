@@ -4,6 +4,8 @@
  */
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-white: #fff;
   --color-black: #000;
@@ -100,6 +102,22 @@
   --on-secondary: oklch(100% 0 0);
   --danger: oklch(60.5% 0.199 25.1);
   --success: oklch(57.4% 0.121 150.1);
+}
+
+.dark {
+  --bg: oklch(14.9% 0.046 276.9);
+  --surface: oklch(23.2% 0.046 276.8);
+  --border: oklch(33.4% 0.048 277);
+  --muted: oklch(80.1% 0.046 276.9);
+  --text: oklch(92.3% 0.037 277.3);
+  --accent: oklch(76.8% 0.111 283.5);
+  --accent-fill: oklch(61.9% 0.192 284);
+  --on-accent: oklch(100% 0 0);
+  --secondary: oklch(75.7% 0.144 104.4);
+  --secondary-fill: oklch(62% 0.118 104.1);
+  --on-secondary: oklch(100% 0 0);
+  --danger: oklch(77.3% 0.107 25.5);
+  --success: oklch(74.4% 0.157 150.1);
 }
 
 @theme inline {
