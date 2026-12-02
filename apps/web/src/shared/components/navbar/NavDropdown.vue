@@ -56,7 +56,7 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script setup lang="ts">
-import type { NavItem } from '../types/nav-bar.types';
+import type { NavItem } from './nav-bar.types';
 
 defineProps<{ item: NavItem | null }>();
 const emit = defineEmits<{ close: [] }>();
