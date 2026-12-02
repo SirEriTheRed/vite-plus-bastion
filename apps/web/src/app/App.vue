@@ -12,9 +12,8 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script setup lang="ts">
-import NavBar from '../shared/components/NavBar.vue';
+import { NavBar, type NavItem } from '../shared/components/navbar';
 import { useDark } from '@vueuse/core';
-import type { NavItem } from '../shared/types/nav-bar.types';
 
 const isDark = useDark();
 const navItems: NavItem[] = [

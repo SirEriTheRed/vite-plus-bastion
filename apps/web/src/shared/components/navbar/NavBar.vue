@@ -231,7 +231,7 @@ SPDX-License-Identifier: MIT
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useDark, useToggle } from '@vueuse/core';
-import type { NavItem } from '../types/nav-bar.types';
+import type { NavItem } from './nav-bar.types';
 import NavDropdown from './NavDropdown.vue';
 
 const isDark = useDark();
