@@ -14,6 +14,11 @@ export default defineConfig({
     arrowParens: 'always',
     endOfLine: 'lf',
     sortPackageJson: false,
+    sortTailwindcss: {
+      // Bundled theme.css doesn't know our @theme tokens; :class bindings are not sorted by default.
+      stylesheet: './apps/web/src/app/style.css',
+      attributes: [':class'],
+    },
     ignorePatterns: [
       'dist',
       'coverage',

@@ -1,5 +1,11 @@
 packages:
   - apps/*
   - packages/*
+# vite-plugin-compression2 imports `Plugin` from 'vite' without declaring the peer;
+# without this it types against the hoisted real vite instead of the vite-plus-core alias.
+packageExtensions:
+  vite-plugin-compression2:
+    peerDependencies:
+      vite: '>=8.0.0'
 allowBuilds:
   esbuild: true

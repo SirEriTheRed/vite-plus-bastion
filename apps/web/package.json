@@ -26,7 +26,7 @@
     "cleanup": "rm -rf dist reports",
     "dev": "vp dev",
     "preview": "vp preview",
-    "pwa:assets": "npx pwa-asset-generator public/favicon.svg public/pwa/",
+    "pwa:assets": "cd public && npx pwa-asset-generator favicon.svg pwa/",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:coverage:watch": "vitest --coverage",
@@ -36,6 +36,7 @@
     "type-check:tests": "vue-tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
+    "@vueuse/core": "^15.1.0",
     "pinia": "^3.0.3",
     "vue": "^3.5.24",
     "vue-router": "^4.5.1"
@@ -47,6 +48,7 @@
     "happy-dom": "^21.0.4",
     "tailwindcss": "^4.1.21",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plugin-compression2": "^2.5.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "5.1.1",
     "vue-tsc": "^3.1.9"
