@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.1.0...v0.2.0) (2026-12-03)
+
+### Bug Fixes
+
+- **web:** consolidate PWA assets under public/pwa ([adfc49c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/adfc49c30d21eddc08a2b2985540a23260576881))
+
+### Features
+
+- **web:** add dark mode toggle and theme ([9fa6f6d](https://github.com/SirEriTheRed/vite-plus-bastion/commit/9fa6f6d252857dfb4430ae8ff4f7e255cef2239a))
+- **web:** add navbar with mega menus and scroll behavior ([991cce6](https://github.com/SirEriTheRed/vite-plus-bastion/commit/991cce62f3428b94292e986cf47256328fd101ec))
+
 # [0.1.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.0.1...v0.1.0) (2026-11-27)
 
 ### Bug Fixes
