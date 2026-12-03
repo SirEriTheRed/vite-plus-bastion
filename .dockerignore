@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+**/node_modules
+**/dist
+**/reports
+**/dev-dist
+
+.git
+.github
+.husky
+.vscode
+
+docs

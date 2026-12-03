@@ -19,8 +19,16 @@ ignore:
   - '**/node_modules'
   - dist
   - '**/dist'
+  - '**/dist/**'
+  - dev-dist
+  - '**/dev-dist'
+  - '**/dev-dist/**'
   - reports
+  - '**/reports'
+  - '**/reports/**'
   - coverage
+  - '**/coverage'
+  - '**/coverage/**'
   - .git
   - .github
   - .husky
