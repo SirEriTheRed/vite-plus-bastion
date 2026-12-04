@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+//
+// SPDX-License-Identifier: MIT
+
+import { describe, expect, it } from 'vitest';
+import { createApp, defineComponent, h, nextTick } from 'vue';
+
+import type { NavItem } from './nav-bar.types';
+import NavBar from './NavBar.vue';
+
+const routerLinkStub = defineComponent({
+  props: { to: { type: String, required: true } },
+  setup(props, { slots }) {
+    return () => h('a', { href: props.to }, slots['default']?.());
+  },
+});
+
+const items: NavItem[] = [
+  {
+    label: 'Services',
+    to: '/services',
+    sections: [
+      {
+        label: 'Section',
+        items: [
+          { label: 'Consulting', to: '/consulting' },
+          { label: 'Strategy', to: '/strategy' },
+        ],
+      },
+    ],
+  },
+  { label: 'Industries', to: '/industries' },
+];
+
+const requireElement = (root: ParentNode, selector: string): HTMLElement => {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`fixture: missing ${selector}`);
+  return element;
+};
+
+const mountNavBar = () => {
+  const app = createApp({ render: () => h(NavBar, { items }) });
+  app.component('RouterLink', routerLinkStub);
+  app.mount(document.body);
+  return app;
+};
+
+const dispatchTab = (element: HTMLElement, init: KeyboardEventInit = {}) => {
+  const event = new KeyboardEvent('keydown', {
+    key: 'Tab',
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  element.dispatchEvent(event);
+  return event;
+};
+
+describe('navbar keyboard tab order', () => {
+  it('lets Tab walk from a nav item through its dropdown to the next nav item', async () => {
+    expect.hasAssertions();
+
+    const app = mountNavBar();
+
+    const services = requireElement(document, 'a[href="/services"]');
+    services.focus();
+    await nextTick();
+
+    // The focusin handler must have opened the dropdown and marked the item.
+    expect(services.hasAttribute('data-nav-open')).toBe(true);
+
+    const dropdown = requireElement(document, '[data-nav-dropdown]');
+
+    // Simulate Tailwind `md:hidden` on the close button at desktop width.
+    const closeButton = requireElement(dropdown, 'button');
+    closeButton.style.display = 'none';
+
+    const enterEvent = dispatchTab(services);
+
+    expect(enterEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement?.textContent).toBe('Consulting');
+
+    const strategy = requireElement(dropdown, 'a[href="/strategy"]');
+    const exitEvent = dispatchTab(strategy);
+
+    expect(exitEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement?.textContent.trim()).toBe('Industries');
+
+    app.unmount();
+  });
+});

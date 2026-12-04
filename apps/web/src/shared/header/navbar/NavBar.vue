@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT
 <template>
   <nav
     @mouseleave="openNavItem = null"
+    @keydown="handleNavKeydown"
     class="flex w-full flex-col flex-nowrap md:flex-row md:items-center"
     :class="{
       'max-md:flex-1 md:h-auto': isOpen,
@@ -95,6 +96,8 @@ SPDX-License-Identifier: MIT
           >
             <router-link
               :to="item.to"
+              data-nav-link
+              :data-nav-open="openNavItem === item ? '' : undefined"
               class="relative flex flex-row items-center justify-between text-lg font-semibold transition-colors hover:text-accent motion-reduce:after:transition-none max-md:pl-6 md:after:absolute md:after:right-0 md:after:-bottom-1 md:after:left-0 md:after:h-0.5 md:after:origin-left md:after:scale-x-0 md:after:bg-accent md:after:transition-transform md:after:duration-300 md:hover:after:scale-x-100 md:focus-visible:after:scale-x-100"
               active-class="router-link-active text-accent!"
               @click="
@@ -139,7 +142,7 @@ SPDX-License-Identifier: MIT
             </router-link>
           </li>
         </ul>
-        <div class="flex flex-row gap-6 max-md:w-full max-md:px-6">
+        <div data-nav-actions class="flex flex-row gap-6 max-md:w-full max-md:px-6">
           <button
             @click="toggleDark()"
             class="flex h-12 flex-row items-center justify-center rounded-full border border-border bg-bg p-1 text-text transition-colors"
@@ -192,6 +195,7 @@ SPDX-License-Identifier: MIT
       >
         <NavDropdown
           v-if="openNavItem"
+          data-nav-dropdown
           :item="openNavItem"
           @close="openNavItem = null"
           class="w-full max-md:h-full md:flex"
@@ -202,16 +206,19 @@ SPDX-License-Identifier: MIT
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import { useDark, useToggle } from '@vueuse/core';
 
 import type { NavItem } from './nav-bar.types';
 import NavDropdown from './NavDropdown.vue';
+import { handleNavKeydown } from './nav-keydown';
 
 const isDark = useDark();
 const toggleDark = useToggle(isDark);
 const isOpen = defineModel<boolean>({ default: false });
-const openNavItem = ref<NavItem | null>(null);
+// shallowRef, not ref: the template matches openNavItem === item by identity,
+// and ref() would store a reactive proxy of the item instead of the item itself.
+const openNavItem = shallowRef<NavItem | null>(null);
 
 const props = defineProps<{ items: NavItem[] }>();
 
