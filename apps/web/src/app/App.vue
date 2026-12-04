@@ -6,16 +6,18 @@ SPDX-License-Identifier: MIT
 <template>
   <div class="text-text" :class="{ dark: isDark }">
     <a href="#main" class="sr-only absolute top-0 left-0 focus:not-sr-only">Skip to main</a>
-    <nav-bar :items="navItems" />
+
+    <Header :items="navItems" />
     <router-view />
   </div>
 </template>
 
 <script setup lang="ts">
-import { NavBar, type NavItem } from '../shared/components/navbar';
+import { Header, type NavItem } from '../shared/header';
 import { useDark } from '@vueuse/core';
 
 const isDark = useDark();
+
 const navItems: NavItem[] = [
   {
     label: 'Services',
