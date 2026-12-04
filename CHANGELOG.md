@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.3.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.2.0...v0.3.0) (2026-12-04)
+
+### Features
+
+- **web:** add useBanner composable and banner notification component ([46523bb](https://github.com/SirEriTheRed/vite-plus-bastion/commit/46523bb9c57a803f2bc3cf15a3be93c4a89f3dca))
+
 # [0.2.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.1.0...v0.2.0) (2026-12-03)
 
 ### Bug Fixes
