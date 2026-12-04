@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.4.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.3.0...v0.4.0) (2026-12-04)
+
+### Features
+
+- **navbar:** implemented tab navigation trough the navbar sub menus ([d8d596a](https://github.com/SirEriTheRed/vite-plus-bastion/commit/d8d596a0e204703303c965a9e0f0d3f0d19c5789))
+
 # [0.3.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.2.0...v0.3.0) (2026-12-04)
 
 ### Features
