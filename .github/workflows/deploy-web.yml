@@ -16,7 +16,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
@@ -26,6 +25,9 @@ jobs:
     name: Build image
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,5 +43,36 @@ jobs:
 
       - name: Build and push
         run: |
-          docker build -f apps/web/Dockerfile -t "$IMAGE:$GITHUB_SHA" .
+          docker build -f apps/web/Dockerfile -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" .
           docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+  deploy:
+    name: Deploy to target
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PC_USER: erithered
+    steps:
+      - name: Join tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+
+      - name: Write deploy key
+        env:
+          PC_SSH_KEY: ${{ secrets.PC_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PC_SSH_KEY" > ~/.ssh/gha_deploy
+          chmod 600 ~/.ssh/gha_deploy
+
+      - name: Deploy
+        env:
+          PC_HOST: ${{ secrets.PC_HOST }}
+          DEPLOY_TAG: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            "$PC_USER@$PC_HOST" \
+            "cd ~/vite-plus-bastion && git pull --ff-only && TAG=$DEPLOY_TAG docker compose -f infra/compose.yml up -d --pull always"
