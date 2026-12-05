@@ -5,9 +5,7 @@
 
 services:
   web:
-    build:
-      context: ..
-      dockerfile: apps/web/Dockerfile
+    image: ghcr.io/sirerithered/vite-plus-bastion-web:${TAG:-latest}
     restart: unless-stopped
 
   proxy:
