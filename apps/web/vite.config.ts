@@ -9,7 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
 // Subpath the app is served under (proxy strips it before nginx sees the request).
-// Keep in sync with infra/proxy/Caddyfile — see "Serving the web app under a subpath" in README.md.
+// Keep in sync with infra/proxy/route.caddy — see "Serving the web app under a subpath" in README.md.
 const base = '/vite-plus-bastion/';
 
 /* eslint-disable import-x/no-default-export, @typescript-eslint/naming-convention */

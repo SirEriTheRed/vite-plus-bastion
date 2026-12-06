@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+# Copied to ~/edge/routes/vite-plus-bastion.caddy by deploy-web.yml.
+# The reverse_proxy target must equal the web container_name in infra/compose.yml.
+handle_path /vite-plus-bastion/* {
+	reverse_proxy vite-plus-bastion-web:80
+}

@@ -55,24 +55,26 @@ The only placeholder is `logHello()` in `apps/api/src/index.ts`. Replace it with
 
 ### Serving the web app under a subpath
 
-The web app is built for `/vite-plus-bastion/`, so several projects can share one
-proxy behind their own route. The base path is hardcoded (the CI builds the image,
-so there is no env file to read it from). When you clone this template, change it
-in these places:
+The web app is built for `/vite-plus-bastion/` and is served by a shared edge
+proxy (one Caddy for the whole server, see the next section). The base path is
+hardcoded (the CI builds the image, so there is no env file to read it from).
+When you clone this template, change it in these places:
 
 1. `apps/web/vite.config.ts` — the `base` constant. It drives asset URLs, the
    router (`createWebHistory(import.meta.env.BASE_URL)`), and the PWA manifest
    (`start_url`/`scope` default to it; icon and screenshot paths are prefixed
    from it).
-2. `infra/proxy/Caddyfile` — the `handle_path /<your-subpath>/*` route. The proxy
-   strips the prefix before forwarding, so `apps/web/nginx.conf` needs no change.
-   Only the subpath is routed; `/` itself has no handler.
+2. `infra/proxy/route.caddy` — the `handle_path /<your-subpath>/*` route and its
+   `reverse_proxy` target, which must equal the web `container_name` in
+   `infra/compose.yml`. The edge strips the prefix before forwarding, so
+   `apps/web/nginx.conf` needs no change; anything outside the subpath gets the
+   edge's 404.
 3. `infra/compose.yml` — the image `ghcr.io/<owner>/<repo>-web` must match your
    GitHub repository name (the build workflow derives `<repo>-web` from
    `GITHUB_REPOSITORY`).
-4. `.github/workflows/deploy-web.yml` — the `~/<repo>` directory in the SSH
-   deploy command, plus the `PC_USER`, `PC_HOST`, `PC_SSH_KEY`, and
-   `TAILSCALE_AUTH_KEY` secrets.
+4. `.github/workflows/deploy-web.yml` — the `~/<repo>` directory and the
+   `~/edge/routes/<repo>.caddy` copy target in the SSH deploy command, plus the
+   `PC_USER`, `PC_HOST`, `PC_SSH_KEY`, and `TAILSCALE_AUTH_KEY` secrets.
 
 Nothing else needs touching: Vite rewrites the `index.html` links at build time
 from `base`, and the service worker registration follows `base` automatically.
@@ -84,6 +86,34 @@ pnpm run build
 grep -o '/vite-plus-bastion/[^"]*' apps/web/dist/index.html | head
 cat apps/web/dist/manifest.webmanifest
 ```
+
+### Add a project to the same server
+
+Every project joins the same Docker network and the same edge proxy on port
+8080, so there is no port to coordinate: each app lives at
+`http://<server>:8080/<subpath>/`.
+
+The edge is set up once, from any clone of this template:
+
+```bash
+mkdir -p ~/edge && cp -r infra/edge/. ~/edge/
+cd ~/edge && docker compose up -d
+```
+
+Then, for each new project:
+
+1. Clone the template and apply the subpath checklist above (base, route file,
+   image name, workflow paths).
+2. Push to GitHub and add the `PC_USER`, `PC_HOST`, `PC_SSH_KEY`, and
+   `TAILSCALE_AUTH_KEY` secrets to that repository.
+3. Clone the repository once on the server (`git clone <url> ~/other-app`) —
+   the workflow only ever runs `git pull`.
+4. Push to `main`. The workflow builds the image, starts the web container on
+   the `edge` network, copies `route.caddy` to `~/edge/routes/<repo>.caddy`, and
+   reloads Caddy.
+
+To remove a project again, delete its file from `~/edge/routes/` and run
+`docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile`.
 
 ## Commands you'll actually use
 

@@ -6,14 +6,13 @@
 services:
   web:
     image: ghcr.io/sirerithered/vite-plus-bastion-web:${TAG:-latest}
+    container_name: vite-plus-bastion-web
+    networks:
+      - edge
     restart: unless-stopped
 
-  proxy:
-    image: caddy:2-alpine
-    ports:
-      - '8080:80'
-    volumes:
-      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
-    depends_on:
-      - web
-    restart: unless-stopped
+# Created once by the shared edge (infra/edge/), see README.md.
+networks:
+  edge:
+    external: true
+    name: edge

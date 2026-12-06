@@ -1,5 +1,0 @@
-:80 {
-    handle_path /vite-plus-bastion/* {
-        reverse_proxy web:80
-    }
-}
