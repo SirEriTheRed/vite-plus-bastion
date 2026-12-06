@@ -12,3 +12,12 @@ insert_final_newline = true
 trim_trailing_whitespace = false
 indent_style = unset
 indent_size = unset
+
+# `caddy fmt` is canonical for Caddy configs and emits tabs.
+[Caddyfile]
+indent_style = tab
+indent_size = tab
+
+[*.caddy]
+indent_style = tab
+indent_size = tab

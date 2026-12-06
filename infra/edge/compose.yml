@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+# Shared edge proxy: one Caddy for every project on the server.
+# Initialize once on the server — see "Add a project to the same server" in README.md.
+# Each project's deploy copies its route file into routes/ and reloads Caddy.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: edge-caddy
+    ports:
+      - '8080:80'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./routes:/etc/caddy/routes:ro
+    networks:
+      - edge
+    restart: unless-stopped
+
+networks:
+  edge:
+    name: edge

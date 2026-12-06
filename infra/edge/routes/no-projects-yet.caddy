@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+# Placeholder so the routes glob matches before any project has deployed.
+# Real routes arrive as one file per project, copied by deploy-web.yml.

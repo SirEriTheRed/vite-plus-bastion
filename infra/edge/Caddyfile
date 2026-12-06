@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+# One handle block per project, copied there by each project's deploy workflow.
+# The bare handle below must stay last: it catches everything no route claimed.
+:80 {
+	import /etc/caddy/routes/*.caddy
+
+	handle {
+		respond "Not found" 404
+	}
+}

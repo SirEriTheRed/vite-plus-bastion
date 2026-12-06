@@ -75,4 +75,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
             "$PC_USER@$PC_HOST" \
-            "cd ~/vite-plus-bastion && git pull --ff-only && TAG=$DEPLOY_TAG docker compose -f infra/compose.yml up -d --pull always"
+            "cd ~/vite-plus-bastion && git pull --ff-only && \
+              TAG=$DEPLOY_TAG docker compose -f infra/compose.yml up -d --pull always && \
+              cp infra/proxy/route.caddy ~/edge/routes/vite-plus-bastion.caddy && \
+              docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile"
