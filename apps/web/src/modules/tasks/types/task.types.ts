@@ -8,7 +8,7 @@ export interface Task {
   priorityId: number;
   description: string;
   tagsIds?: number[];
-  dueDate?: Date;
+  dueDate?: string;
   messagesIds?: number[];
   subTasksIds?: number[];
   attributedUsersIds?: number[];

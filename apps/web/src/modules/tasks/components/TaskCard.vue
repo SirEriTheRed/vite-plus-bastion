@@ -14,7 +14,7 @@ defineProps<{ task: Task }>();
 
 <template>
   <article
-    class="bg-subtle flex min-w-100 flex-col overflow-clip rounded-2xl border-2 border-border max-sm:min-w-[calc(100dvw-5rem)]"
+    class="flex min-w-100 flex-col overflow-clip rounded-2xl border-2 border-border bg-subtle max-sm:min-w-[calc(100dvw-5rem)]"
   >
     <div
       class="flex flex-row items-center justify-between border-b-2 border-border px-4 py-2 text-text"
@@ -42,7 +42,10 @@ defineProps<{ task: Task }>();
         class="flex flex-row flex-wrap items-center justify-between gap-4 border-t-2 border-border pt-2 text-muted"
       >
         <div class="flex flex-row flex-wrap gap-1">
-          <div class="items flex flex-row gap-1 rounded-lg border-2 border-border px-1 py-0.5">
+          <div
+            v-if="task.dueDate"
+            class="items flex flex-row gap-1 rounded-lg border-2 border-border px-1 py-0.5"
+          >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6">
               <path d="M0 0h24v24H0z" fill="none" />
               <path
@@ -52,7 +55,10 @@ defineProps<{ task: Task }>();
             </svg>
             {{ task.dueDate }}
           </div>
-          <div class="items flex flex-row gap-1 rounded-lg border-2 border-border px-1 py-0.5">
+          <div
+            v-if="task.messagesIds && task.messagesIds.length > 0"
+            class="items flex flex-row gap-1 rounded-lg border-2 border-border px-1 py-0.5"
+          >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6">
               <path d="M0 0h24v24H0z" fill="none" />
               <path
@@ -67,17 +73,17 @@ defineProps<{ task: Task }>();
           <img
             src="https://randomuser.me/api/portraits/women/44.jpg"
             alt="Alice Martin"
-            class="border-subtle size-8 rounded-full border-2 object-cover"
+            class="size-8 rounded-full border-2 border-subtle object-cover"
           />
           <img
             src="https://randomuser.me/api/portraits/men/32.jpg"
             alt="Bruno Lefebvre"
-            class="border-subtle size-8 rounded-full border-2 object-cover"
+            class="size-8 rounded-full border-2 border-subtle object-cover"
           />
           <img
             src="https://randomuser.me/api/portraits/women/68.jpg"
             alt="Chloe Durand"
-            class="border-subtle size-8 rounded-full border-2 object-cover"
+            class="size-8 rounded-full border-2 border-subtle object-cover"
           />
         </div>
       </div>
