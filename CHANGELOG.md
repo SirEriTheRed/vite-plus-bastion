@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.4.0...v0.5.0) (2026-12-06)
+
+### Features
+
+- **infra:** share one edge proxy across projects ([8371e81](https://github.com/SirEriTheRed/vite-plus-bastion/commit/8371e816e60c6d73d5140655d94a51c2c8852fcd))
+- serve web app under /vite-plus-bastion/ base path ([e0a156c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/e0a156c84769108efc744dcfdc0e80f59f04e3ba))
+
 # [0.4.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 ### Features
