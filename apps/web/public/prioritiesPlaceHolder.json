@@ -1,0 +1,5 @@
+[
+  { "id": 1, "label": "Must", "color": "#dc2626" },
+  { "id": 2, "label": "Should", "color": "#d97706" },
+  { "id": 3, "label": "Could", "color": "#2563eb" }
+]

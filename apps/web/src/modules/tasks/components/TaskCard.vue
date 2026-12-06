@@ -6,6 +6,9 @@ SPDX-License-Identifier: MIT
 <script setup lang="ts">
 import type { Task } from '../types/task.types';
 
+import TaskPriority from './TaskPriority.vue';
+import TaskTag from './TaskTag.vue';
+
 defineProps<{ task: Task }>();
 </script>
 
@@ -17,16 +20,7 @@ defineProps<{ task: Task }>();
       class="flex flex-row items-center justify-between border-b-2 border-border px-4 py-2 text-text"
     >
       <div class="flex flex-row flex-wrap gap-2">
-        <div
-          class="flex h-fit w-fit flex-row rounded-lg border-2 px-1"
-          style="
-            color: #dc2626;
-            border-color: #dc2626;
-            background-color: color-mix(in srgb, #dc2626 20%, transparent);
-          "
-        >
-          Must
-        </div>
+        <TaskPriority :priority-id="task.priorityId" />
         <p class="text-lg font-semibold">{{ task.title }}</p>
       </div>
       <div class="flex flex-row items-center gap-2">
@@ -42,36 +36,7 @@ defineProps<{ task: Task }>();
     <div class="flex flex-col gap-2 px-4 py-2">
       <p class="font-light text-muted">{{ task.description }}</p>
       <ul class="flex flex-row flex-wrap gap-1">
-        <li
-          class="flex h-fit w-fit flex-row rounded-lg border-2 px-1"
-          style="
-            color: #d97706;
-            border-color: #d97706;
-            background-color: color-mix(in srgb, #d97706 20%, transparent);
-          "
-        >
-          hygiéne
-        </li>
-        <li
-          class="flex h-fit w-fit flex-row rounded-lg border-2 px-1"
-          style="
-            color: #059669;
-            border-color: #059669;
-            background-color: color-mix(in srgb, #059669 20%, transparent);
-          "
-        >
-          maison
-        </li>
-        <li
-          class="flex h-fit w-fit flex-row rounded-lg border-2 px-1"
-          style="
-            color: #dc2626;
-            border-color: #dc2626;
-            background-color: color-mix(in srgb, #dc2626 20%, transparent);
-          "
-        >
-          santé
-        </li>
+        <TaskTag v-for="tagId in task.tagsIds" :key="tagId" :tag-id="tagId" />
       </ul>
       <div
         class="flex flex-row flex-wrap items-center justify-between gap-4 border-t-2 border-border pt-2 text-muted"
