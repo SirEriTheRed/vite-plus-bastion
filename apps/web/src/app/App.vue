@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
   <div class="text-text" :class="{ dark: isDark }">
     <a href="#main" class="sr-only absolute top-0 left-0 focus:not-sr-only">Skip to main</a>
 
-    <Header :items="navItems" />
+    <Header :items="navItems" class="w-screen" />
     <router-view />
   </div>
 </template>
@@ -131,9 +131,9 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    label: 'Insights',
-    to: '/insights',
-    description: 'Research, points of view and reports to keep you ahead of change.',
+    label: 'Tasks',
+    to: '/tasks',
+    description: 'A kanban style task app, the main template example.',
   },
   {
     label: 'Careers',
