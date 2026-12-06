@@ -1,0 +1,23 @@
+[
+  {
+    "title": "Todo",
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Faire les courses",
+        "priorityId": 1,
+        "description": "Lait, oeufs, pain et legumes pour la semaine",
+        "tagsIds": [1, 2],
+        "dueDate": "2026-12-08"
+      },
+      {
+        "id": 2,
+        "title": "Sortir le chien",
+        "priorityId": 3,
+        "description": "Tour du parc, 20 minutes minimum",
+        "tagsIds": [3],
+        "dueDate": "2026-12-06"
+      }
+    ]
+  }
+]
