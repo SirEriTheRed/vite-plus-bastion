@@ -4,7 +4,7 @@
 
 import type { Task } from '../types/task.types';
 
-const TASKS_URL = 'tasksPlaceHolder.json';
+const TASKS_URL = `${import.meta.env.BASE_URL}tasksPlaceHolder.json`;
 
 export async function fetchTasks(): Promise<Task[]> {
   const response = await fetch(TASKS_URL);

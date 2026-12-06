@@ -4,7 +4,7 @@
 
 import type { TaskColumn } from '../types/task.types';
 
-const COLUMNS_URL = 'columnsPlaceHolder.json';
+const COLUMNS_URL = `${import.meta.env.BASE_URL}columnsPlaceHolder.json`;
 
 export async function fetchColumns(): Promise<TaskColumn[]> {
   const response = await fetch(COLUMNS_URL);
