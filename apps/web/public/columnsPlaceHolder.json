@@ -70,7 +70,8 @@
         "description": "Pour le 15, 6 couverts, cuisine italienne",
         "tagsIds": [2],
         "dueDate": "2026-12-14",
-        "messagesIds": [2]
+        "messagesIds": [2],
+        "attributedUsersIds": [1, 2, 3, 4, 5]
       }
     ]
   }

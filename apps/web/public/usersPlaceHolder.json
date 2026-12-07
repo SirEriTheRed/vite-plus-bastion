@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "name": "Alice Martin",
+    "avatar": "https://randomuser.me/api/portraits/women/44.jpg"
+  },
+  {
+    "id": 2,
+    "name": "Bruno Lefebvre",
+    "avatar": "https://randomuser.me/api/portraits/men/32.jpg"
+  },
+  {
+    "id": 3,
+    "name": "Chloe Durand",
+    "avatar": "https://randomuser.me/api/portraits/women/68.jpg"
+  },
+  {
+    "id": 4,
+    "name": "David Moreau",
+    "avatar": "https://randomuser.me/api/portraits/men/75.jpg"
+  },
+  {
+    "id": 5,
+    "name": "Emma Petit",
+    "avatar": "https://randomuser.me/api/portraits/women/12.jpg"
+  },
+  {
+    "id": 6,
+    "name": "Farid Benali",
+    "avatar": "https://randomuser.me/api/portraits/men/22.jpg"
+  }
+]
