@@ -4,8 +4,8 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import { VueDraggable } from 'vue-draggable-plus';
 import type { TaskColumn } from '../types/task.types';
-
 import TaskCard from './TaskCard.vue';
 
 defineProps<{ column: TaskColumn }>();
@@ -43,9 +43,9 @@ defineProps<{ column: TaskColumn }>();
         </svg>
       </div>
     </div>
-
-    <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
-
+    <VueDraggable v-model="column.tasks" class="flex flex-col gap-2">
+      <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
+    </VueDraggable>
     <div
       class="mt-2 flex w-full flex-row items-center justify-center border-t-2 border-border pt-4 font-bold text-muted"
     >
