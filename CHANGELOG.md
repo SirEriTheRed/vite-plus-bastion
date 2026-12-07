@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.6.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.6.0...v0.6.1) (2026-12-07)
+
+### Bug Fixes
+
+- minor ui fixes ([13edc8b](https://github.com/SirEriTheRed/vite-plus-bastion/commit/13edc8b2bc95f536ab5b6b9718bfab44fd9b1e01))
+- **navbar:** open the dropdown only for :focus-visible focus ([b969aa9](https://github.com/SirEriTheRed/vite-plus-bastion/commit/b969aa9ad8ac8b363ce345dbbf6cf0ccb38a65d0))
+- **navbar:** open the dropdown only outside pointer gestures ([42417c1](https://github.com/SirEriTheRed/vite-plus-bastion/commit/42417c12fc748927100944f6b05877f57b4269b0))
+
 # [0.6.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.5.0...v0.6.0) (2026-12-07)
 
 ### Bug Fixes
