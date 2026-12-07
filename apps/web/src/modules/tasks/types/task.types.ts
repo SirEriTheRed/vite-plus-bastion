@@ -38,3 +38,9 @@ export interface TaskColumn {
   title: string;
   tasks: Task[];
 }
+
+export interface Project {
+  id: number;
+  title: string;
+  columns: TaskColumn[];
+}
