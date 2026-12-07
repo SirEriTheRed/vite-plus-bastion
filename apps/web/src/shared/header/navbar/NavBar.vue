@@ -6,10 +6,6 @@ SPDX-License-Identifier: MIT
 <template>
   <nav
     @mouseleave="openNavItem = null"
-    @pointerdown="handlePointerDown"
-    @pointerup="handlePointerUp"
-    @pointercancel="handlePointerUp"
-    @pointerleave="handlePointerUp"
     @keydown="handleNavKeydown"
     class="flex w-full flex-col flex-nowrap md:flex-row md:items-center"
     :class="{
@@ -89,7 +85,7 @@ SPDX-License-Identifier: MIT
             v-for="(item, index) in props.items"
             :key="item.to"
             @pointerenter="handlePointerEnter(item, $event)"
-            @focusin="handleFocusIn(item)"
+            @focusin="handleFocusIn(item, $event)"
             class="flex flex-col border-b-2 border-border has-[a.router-link-active]:after:text-accent! motion-reduce:transition-none max-md:w-full max-md:flex-col max-md:transition-[opacity,translate] max-md:duration-300 max-md:ease-out md:border-none"
             :class="
               isOpen
@@ -226,20 +222,14 @@ const openNavItem = shallowRef<NavItem | null>(null);
 
 const props = defineProps<{ items: NavItem[] }>();
 
-// A tap/click focuses the link between pointerdown and click: without this
-// guard the dropdown opens mid-gesture, covers the list and steals the click.
-let isPointerDown = false;
-
-function handlePointerDown(): void {
-  isPointerDown = true;
-}
-
-function handlePointerUp(): void {
-  isPointerDown = false;
-}
-
-function handleFocusIn(item: NavItem): void {
-  if (!isPointerDown) openNavItem.value = item;
+// A tap focuses the link after pointerup but before click, so pointer-state
+// guards cannot tell it from a keyboard focus: only :focus-visible opens the
+// dropdown, otherwise it covers the list mid-gesture and steals the click.
+function handleFocusIn(item: NavItem, event: FocusEvent): void {
+  const target = event.target;
+  if (target instanceof Element && target.matches(':focus-visible')) {
+    openNavItem.value = item;
+  }
 }
 
 function handlePointerEnter(item: NavItem, event: PointerEvent): void {
