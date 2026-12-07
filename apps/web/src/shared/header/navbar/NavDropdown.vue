@@ -24,9 +24,9 @@ SPDX-License-Identifier: MIT
             />
           </svg>
         </button>
-        <h2 class="text-3xl font-semibold">
+        <router-link class="text-3xl font-semibold" :to="item.to">
           {{ item.label }}
-        </h2>
+        </router-link>
       </div>
       <p v-if="item.description" class="mt-1 border-t-2 border-accent">
         {{ item.description }}

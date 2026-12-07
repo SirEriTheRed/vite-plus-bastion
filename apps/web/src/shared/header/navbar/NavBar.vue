@@ -6,6 +6,10 @@ SPDX-License-Identifier: MIT
 <template>
   <nav
     @mouseleave="openNavItem = null"
+    @pointerdown="handlePointerDown"
+    @pointerup="handlePointerUp"
+    @pointercancel="handlePointerUp"
+    @pointerleave="handlePointerUp"
     @keydown="handleNavKeydown"
     class="flex w-full flex-col flex-nowrap md:flex-row md:items-center"
     :class="{
@@ -84,8 +88,8 @@ SPDX-License-Identifier: MIT
           <li
             v-for="(item, index) in props.items"
             :key="item.to"
-            @mouseenter="openNavItem = item"
-            @focusin="openNavItem = item"
+            @pointerenter="handlePointerEnter(item, $event)"
+            @focusin="handleFocusIn(item)"
             class="flex flex-col border-b-2 border-border has-[a.router-link-active]:after:text-accent! motion-reduce:transition-none max-md:w-full max-md:flex-col max-md:transition-[opacity,translate] max-md:duration-300 max-md:ease-out md:border-none"
             :class="
               isOpen
@@ -221,6 +225,28 @@ const isOpen = defineModel<boolean>({ default: false });
 const openNavItem = shallowRef<NavItem | null>(null);
 
 const props = defineProps<{ items: NavItem[] }>();
+
+// A tap/click focuses the link between pointerdown and click: without this
+// guard the dropdown opens mid-gesture, covers the list and steals the click.
+let isPointerDown = false;
+
+function handlePointerDown(): void {
+  isPointerDown = true;
+}
+
+function handlePointerUp(): void {
+  isPointerDown = false;
+}
+
+function handleFocusIn(item: NavItem): void {
+  if (!isPointerDown) openNavItem.value = item;
+}
+
+function handlePointerEnter(item: NavItem, event: PointerEvent): void {
+  if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+    openNavItem.value = item;
+  }
+}
 
 // Animation classes for <Transition> (scanned by Tailwind as plain strings).
 const dropdownTransition = {
