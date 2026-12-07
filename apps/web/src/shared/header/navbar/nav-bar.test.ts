@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick } from 'vue';
 
 import type { NavItem } from './nav-bar.types';
@@ -103,23 +103,23 @@ describe('navbar keyboard tab order', () => {
 });
 
 describe('navbar pointer interaction', () => {
-  it('does not open the dropdown when the link is focused by a pointer tap', async () => {
+  it('does not open the dropdown when the focus is not :focus-visible', async () => {
     expect.hasAssertions();
 
     const app = mountNavBar();
 
-    const nav = requireElement(document, 'nav');
-    nav.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-
     const services = requireElement(document, 'a[href="/services"]');
+    // happy-dom reports :focus-visible for every focus, so a tap focus (which
+    // browsers do not match) has to be modelled by stubbing the check.
+    const matchesSpy = vi.spyOn(services, 'matches').mockReturnValue(false);
     services.focus();
     await nextTick();
 
     expect(services.hasAttribute('data-nav-open')).toBe(false);
     expect(document.querySelector('[data-nav-dropdown]')).toBeNull();
 
-    // Once the gesture is over, focusing again (keyboard-like) opens it.
-    nav.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    // Keyboard-like focus (matches :focus-visible) opens it.
+    matchesSpy.mockRestore();
     services.blur();
     services.focus();
     await nextTick();
