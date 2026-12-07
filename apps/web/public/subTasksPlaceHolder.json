@@ -1,0 +1,7 @@
+[
+  { "id": 1, "text": "Lait", "done": true },
+  { "id": 2, "text": "Oeufs", "done": false },
+  { "id": 3, "text": "Joint neuf et ruban d'etanche", "done": false },
+  { "id": 4, "text": "Choisir les recettes", "done": true },
+  { "id": 5, "text": "Faire la liste de courses", "done": false }
+]

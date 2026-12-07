@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchPosts } from '../services/posts-api.service';
+import { fetchTasks } from '../services/tasks-api.service';
 
 function createResponse(ok: boolean, body: unknown): Response {
   return {
@@ -15,18 +15,18 @@ function createResponse(ok: boolean, body: unknown): Response {
   } as Response;
 }
 
-describe(fetchPosts, () => {
+describe(fetchTasks, () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it('returns the parsed posts on success', async () => {
+  it('returns the parsed tasks on success', async () => {
     expect.hasAssertions();
 
-    const samplePosts = [{ id: 1, title: 'Hello', body: 'World' }];
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(true, samplePosts)));
+    const sampleTasks = [{ id: 1, title: 'Hello', description: 'World', priorityId: 1 }];
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(true, sampleTasks)));
 
-    await expect(fetchPosts()).resolves.toStrictEqual(samplePosts);
+    await expect(fetchTasks()).resolves.toStrictEqual(sampleTasks);
   });
 
   it('throws on an unsuccessful response', async () => {
@@ -34,6 +34,6 @@ describe(fetchPosts, () => {
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
 
-    await expect(fetchPosts()).rejects.toThrow('Failed to fetch posts: 500');
+    await expect(fetchTasks()).rejects.toThrow('Failed to fetch tasks: 500');
   });
 });

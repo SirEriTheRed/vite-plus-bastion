@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT
 
-export interface Post {
+export interface User {
   id: number;
-  title: string;
-  body: string;
+  name: string;
+  avatar: string;
 }

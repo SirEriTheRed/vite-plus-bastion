@@ -5,8 +5,8 @@
 import type { RouteRecordRaw } from 'vue-router';
 
 // eslint-disable-next-line @typescript-eslint/naming-convention
-import PostsPage from './pages/PostsPage.vue';
+import KanbanPage from './pages/KanbanPage.vue';
 
-export const postsRoutes: RouteRecordRaw[] = [
-  { path: '/posts', name: 'posts', component: PostsPage },
+export const tasksRoutes: RouteRecordRaw[] = [
+  { path: '/tasks', name: 'tasks', component: KanbanPage },
 ];
