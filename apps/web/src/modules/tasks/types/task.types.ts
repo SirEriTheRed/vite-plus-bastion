@@ -22,12 +22,6 @@ export interface Tag {
 
 export type Priority = Tag;
 
-export interface Message {
-  id: number;
-  authorId: number;
-  content: string;
-}
-
 export interface SubTask {
   id: number;
   text: string;
