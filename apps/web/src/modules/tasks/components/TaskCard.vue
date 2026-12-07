@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 import { UserAvatarList } from '../../../shared/users';
 import type { Task } from '../types/task.types';
 
+import SubTaskProgress from './SubTaskProgress.vue';
 import TaskPriority from './TaskPriority.vue';
 import TaskTag from './TaskTag.vue';
 
@@ -69,6 +70,7 @@ defineProps<{ task: Task }>();
             </svg>
             {{ task.messagesIds?.length }}
           </div>
+          <SubTaskProgress :sub-task-ids="task.subTasksIds ?? []" />
         </div>
         <div class="flex flex-row items-center gap-1">
           <UserAvatarList :user-ids="task.attributedUsersIds ?? []" />
