@@ -28,7 +28,7 @@ onMounted(() => {
 <template>
   <VueDraggable
     v-model="columns"
-    class="flew-row flex h-fit w-full gap-4 overflow-scroll p-6"
+    class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row"
     :animation="150"
     :force-fallback="true"
     fallback-class="is-dragged"

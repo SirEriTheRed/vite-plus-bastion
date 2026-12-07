@@ -142,7 +142,7 @@ SPDX-License-Identifier: MIT
             </router-link>
           </li>
         </ul>
-        <div data-nav-actions class="flex flex-row gap-6 max-md:w-full max-md:px-6">
+        <div data-nav-actions class="flex flex-row gap-6 max-md:w-full max-md:justify-around">
           <button
             @click="toggleDark()"
             class="flex h-12 flex-row items-center justify-center rounded-full border border-border bg-bg p-1 text-text transition-colors"

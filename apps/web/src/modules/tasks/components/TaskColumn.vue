@@ -13,7 +13,7 @@ defineProps<{ column: TaskColumn }>();
 
 <template>
   <section
-    class="flex h-fit min-w-fit flex-col gap-2 rounded-2xl border-2 border-border bg-surface p-4 max-sm:min-w-[calc(100dvw-3rem)]"
+    class="flex h-fit min-w-fit flex-col gap-2 rounded-2xl border-2 border-border bg-surface p-4"
   >
     <div class="flex flex-row items-center justify-between">
       <div class="flex flex-row items-center gap-2">
