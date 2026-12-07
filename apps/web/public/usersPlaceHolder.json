@@ -28,5 +28,35 @@
     "id": 6,
     "name": "Farid Benali",
     "avatar": "https://randomuser.me/api/portraits/men/22.jpg"
+  },
+  {
+    "id": 7,
+    "name": "Gabriel Roux",
+    "avatar": "https://randomuser.me/api/portraits/men/50.jpg"
+  },
+  {
+    "id": 8,
+    "name": "Hannah Fontaine",
+    "avatar": "https://randomuser.me/api/portraits/women/55.jpg"
+  },
+  {
+    "id": 9,
+    "name": "Isaac Mercier",
+    "avatar": "https://randomuser.me/api/portraits/men/76.jpg"
+  },
+  {
+    "id": 10,
+    "name": "Julia Bernard",
+    "avatar": "https://randomuser.me/api/portraits/women/65.jpg"
+  },
+  {
+    "id": 11,
+    "name": "Karim Lopes",
+    "avatar": "https://randomuser.me/api/portraits/men/15.jpg"
+  },
+  {
+    "id": 12,
+    "name": "Lea Girard",
+    "avatar": "https://randomuser.me/api/portraits/women/25.jpg"
   }
 ]
