@@ -38,6 +38,12 @@ const requireElement = (root: ParentNode, selector: string): HTMLElement => {
   return element;
 };
 
+const requireClosest = (element: Element, selector: string): HTMLElement => {
+  const match = element.closest<HTMLElement>(selector);
+  if (!match) throw new Error(`fixture: missing ${selector}`);
+  return match;
+};
+
 const mountNavBar = () => {
   const app = createApp({ render: () => h(NavBar, { items }) });
   app.component('RouterLink', routerLinkStub);
@@ -78,13 +84,72 @@ describe('navbar keyboard tab order', () => {
     const enterEvent = dispatchTab(services);
 
     expect(enterEvent.defaultPrevented).toBe(true);
-    expect(document.activeElement?.textContent).toBe('Consulting');
+    // First focusable in the dropdown is now its title link (was an h2).
+    expect(document.activeElement?.textContent).toBe('Services');
+
+    // Walk to a section link (happy-dom has no native Tab movement).
+    const consulting = requireElement(dropdown, 'a[href="/consulting"]');
+    consulting.focus();
+    await nextTick();
 
     const strategy = requireElement(dropdown, 'a[href="/strategy"]');
     const exitEvent = dispatchTab(strategy);
 
     expect(exitEvent.defaultPrevented).toBe(true);
     expect(document.activeElement?.textContent.trim()).toBe('Industries');
+
+    app.unmount();
+  });
+});
+
+describe('navbar pointer interaction', () => {
+  it('does not open the dropdown when the link is focused by a pointer tap', async () => {
+    expect.hasAssertions();
+
+    const app = mountNavBar();
+
+    const nav = requireElement(document, 'nav');
+    nav.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+    const services = requireElement(document, 'a[href="/services"]');
+    services.focus();
+    await nextTick();
+
+    expect(services.hasAttribute('data-nav-open')).toBe(false);
+    expect(document.querySelector('[data-nav-dropdown]')).toBeNull();
+
+    // Once the gesture is over, focusing again (keyboard-like) opens it.
+    nav.dispatchEvent(new Event('pointerup', { bubbles: true }));
+    services.blur();
+    services.focus();
+    await nextTick();
+
+    expect(services.hasAttribute('data-nav-open')).toBe(true);
+
+    app.unmount();
+  });
+
+  it('ignores pointerenter from touch but honours mouse', async () => {
+    expect.hasAssertions();
+
+    const app = mountNavBar();
+
+    const services = requireElement(document, 'a[href="/services"]');
+    const item = requireClosest(services, 'li');
+
+    const touchEnter = new Event('pointerenter', { bubbles: false });
+    Object.defineProperty(touchEnter, 'pointerType', { value: 'touch' });
+    item.dispatchEvent(touchEnter);
+    await nextTick();
+
+    expect(document.querySelector('[data-nav-dropdown]')).toBeNull();
+
+    const mouseEnter = new Event('pointerenter', { bubbles: false });
+    Object.defineProperty(mouseEnter, 'pointerType', { value: 'mouse' });
+    item.dispatchEvent(mouseEnter);
+    await nextTick();
+
+    expect(document.querySelector('[data-nav-dropdown]')).not.toBeNull();
 
     app.unmount();
   });
