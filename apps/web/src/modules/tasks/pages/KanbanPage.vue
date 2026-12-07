@@ -4,12 +4,12 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
-import { VueDraggable } from "vue-draggable-plus";
+import { onMounted, ref } from 'vue';
+import { VueDraggable } from 'vue-draggable-plus';
 
-import TaskColumn from "../components/TaskColumn.vue";
-import { fetchProjectById } from "../services/projects-api.service";
-import type { TaskColumn as TaskColumnData } from "../types/task.types";
+import TaskColumn from '../components/TaskColumn.vue';
+import { fetchProjectById } from '../services/projects-api.service';
+import type { TaskColumn as TaskColumnData } from '../types/task.types';
 
 const DEFAULT_PROJECT_ID = 1;
 const columns = ref<TaskColumnData[]>([]);
@@ -28,7 +28,7 @@ onMounted(() => {
 <template>
   <VueDraggable
     v-model="columns"
-    class="flex h-fit w-full flew-row gap-4 overflow-scroll p-6"
+    class="flew-row flex h-fit w-full gap-4 overflow-scroll p-6"
     :animation="150"
     :force-fallback="true"
     fallback-class="is-dragged"
@@ -36,11 +36,7 @@ onMounted(() => {
     easing="ease-in-out"
     tag="div"
   >
-    <TaskColumn
-      v-for="column in columns"
-      :key="column.title"
-      :column="column"
-    />
+    <TaskColumn v-for="column in columns" :key="column.title" :column="column" />
   </VueDraggable>
 </template>
 
