@@ -7,15 +7,16 @@ SPDX-License-Identifier: MIT
 import { onMounted, ref } from 'vue';
 
 import TaskColumn from '../components/TaskColumn.vue';
-import { fetchColumns } from '../services/columns-api.service';
+import { fetchProjectById } from '../services/projects-api.service';
 import type { TaskColumn as TaskColumnData } from '../types/task.types';
 
+const DEFAULT_PROJECT_ID = 1;
 const columns = ref<TaskColumnData[]>([]);
 
 onMounted(() => {
-  fetchColumns()
-    .then((data) => {
-      columns.value = data;
+  fetchProjectById(DEFAULT_PROJECT_ID)
+    .then((project) => {
+      columns.value = project.columns;
     })
     .catch(() => {
       // placeholder data may be missing; the board stays empty
