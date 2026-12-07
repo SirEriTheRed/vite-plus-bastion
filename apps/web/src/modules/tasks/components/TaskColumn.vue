@@ -4,9 +4,9 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { VueDraggable } from 'vue-draggable-plus';
-import type { TaskColumn } from '../types/task.types';
-import TaskCard from './TaskCard.vue';
+import { VueDraggable } from "vue-draggable-plus";
+import type { TaskColumn } from "../types/task.types";
+import TaskCard from "./TaskCard.vue";
 
 defineProps<{ column: TaskColumn }>();
 </script>
@@ -17,7 +17,11 @@ defineProps<{ column: TaskColumn }>();
   >
     <div class="flex flex-row items-center justify-between">
       <div class="flex flex-row items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6 text-muted">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          class="size-6 text-muted"
+        >
           <path d="M0 0h24v24H0z" fill="none" />
           <path
             fill="currentColor"
@@ -27,14 +31,22 @@ defineProps<{ column: TaskColumn }>();
         <p class="text-lg font-semibold">{{ column.title }}</p>
       </div>
       <div class="flex flex-row items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-10 text-muted">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          class="size-10 text-muted"
+        >
           <path d="M0 0h24v24H0z" fill="none" />
           <path
             fill="currentColor"
             d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
           />
         </svg>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8 text-muted">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          class="size-8 text-muted"
+        >
           <path d="M0 0h24v24H0z" fill="none" />
           <path
             fill="currentColor"
@@ -43,13 +55,26 @@ defineProps<{ column: TaskColumn }>();
         </svg>
       </div>
     </div>
-    <VueDraggable v-model="column.tasks" class="flex flex-col gap-2">
+    <VueDraggable
+      v-model="column.tasks"
+      class="flex flex-col gap-2"
+      group="TaskColumns"
+      :animation="150"
+      :force-fallback="true"
+      fallback-class="is-dragged"
+      ghostClass="ghost"
+      easing="ease-in-out"
+    >
       <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
     </VueDraggable>
     <div
       class="mt-2 flex w-full flex-row items-center justify-center border-t-2 border-border pt-4 font-bold text-muted"
     >
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        class="size-8"
+      >
         <path d="M0 0h24v24H0z" fill="none" />
         <path
           fill="currentColor"
@@ -60,3 +85,22 @@ defineProps<{ column: TaskColumn }>();
     </div>
   </section>
 </template>
+
+<style>
+.is-dragged {
+  transform: rotate(6deg);
+  outline-style: solid;
+  outline-width: 2px;
+  outline-color: var(--color-accent-fill);
+  opacity: 1;
+}
+
+.ghost {
+  background-color: var(--color-bg);
+  border: none;
+}
+
+.ghost > * {
+  visibility: hidden;
+}
+</style>
