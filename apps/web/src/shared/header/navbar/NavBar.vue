@@ -84,8 +84,8 @@ SPDX-License-Identifier: MIT
           <li
             v-for="(item, index) in props.items"
             :key="item.to"
-            @mouseenter="openNavItem = item"
-            @focusin="openNavItem = item"
+            @pointerenter="handlePointerEnter(item, $event)"
+            @focusin="handleFocusIn(item, $event)"
             class="flex flex-col border-b-2 border-border has-[a.router-link-active]:after:text-accent! motion-reduce:transition-none max-md:w-full max-md:flex-col max-md:transition-[opacity,translate] max-md:duration-300 max-md:ease-out md:border-none"
             :class="
               isOpen
@@ -142,7 +142,7 @@ SPDX-License-Identifier: MIT
             </router-link>
           </li>
         </ul>
-        <div data-nav-actions class="flex flex-row gap-6 max-md:w-full max-md:px-6">
+        <div data-nav-actions class="flex flex-row gap-6 max-md:w-full max-md:justify-around">
           <button
             @click="toggleDark()"
             class="flex h-12 flex-row items-center justify-center rounded-full border border-border bg-bg p-1 text-text transition-colors"
@@ -221,6 +221,22 @@ const isOpen = defineModel<boolean>({ default: false });
 const openNavItem = shallowRef<NavItem | null>(null);
 
 const props = defineProps<{ items: NavItem[] }>();
+
+// A tap focuses the link after pointerup but before click, so pointer-state
+// guards cannot tell it from a keyboard focus: only :focus-visible opens the
+// dropdown, otherwise it covers the list mid-gesture and steals the click.
+function handleFocusIn(item: NavItem, event: FocusEvent): void {
+  const target = event.target;
+  if (target instanceof Element && target.matches(':focus-visible')) {
+    openNavItem.value = item;
+  }
+}
+
+function handlePointerEnter(item: NavItem, event: PointerEvent): void {
+  if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
+    openNavItem.value = item;
+  }
+}
 
 // Animation classes for <Transition> (scanned by Tailwind as plain strings).
 const dropdownTransition = {
