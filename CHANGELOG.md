@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.5.0...v0.6.0) (2026-12-07)
+
+### Bug Fixes
+
+- **cspell:** ignore the placeholders data files ([49ee619](https://github.com/SirEriTheRed/vite-plus-bastion/commit/49ee619ef313b16cf954dd14487306ac4f65952c))
+- fetch placeholder json under the base path ([4cd0a1c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/4cd0a1c85ad31c74684f7d8091329b3b3c010a71))
+- removed unused type ([6e571f9](https://github.com/SirEriTheRed/vite-plus-bastion/commit/6e571f973abe32072fca777d1e56fecf30ac5a7d))
+- show task due date as iso string ([9f04e07](https://github.com/SirEriTheRed/vite-plus-bastion/commit/9f04e0786eb0e9b61a92d83cb00fec1a384c69e3))
+
+### Features
+
+- add drag and drop to task cards ([272e63c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/272e63c17c9a58605a3b9d36bde40922c2b7bb2c))
+- add kanban page listing columns ([1a364db](https://github.com/SirEriTheRed/vite-plus-bastion/commit/1a364db8cff35d058700e53d99bb794471f24cb6))
+- add project type with ordered columns ([a6ad2dc](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a6ad2dc2a32f4374dd2fc22b97da853133aebd4d))
+- add subtask progress component ([fc5f825](https://github.com/SirEriTheRed/vite-plus-bastion/commit/fc5f82510b90f9410025f229b331abc4821cffb1))
+- add tag and priority components ([f3cb352](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f3cb352fea7420771ed00fee7688df1a5d5b4987))
+- add task column component ([c8ff1fd](https://github.com/SirEriTheRed/vite-plus-bastion/commit/c8ff1fd75fa6c67b4ee8572d3c9f8649749aaa94))
+- add user avatar list in shared ([01eae89](https://github.com/SirEriTheRed/vite-plus-bastion/commit/01eae89b7c343d9665d4945ad0ad55e34a8dec4d))
+- added tasks and columns drag and dropping ([f7e6295](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f7e6295c47acfc4aad1a69fc6304d0d6293df77c))
+- load kanban page on a default project ([a70a603](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a70a603522f3840c9024e77f6207fc5a4d8aea00))
+- register tasks routes in the router ([ac6a1f7](https://github.com/SirEriTheRed/vite-plus-bastion/commit/ac6a1f790ac71295c5bccb6cad8e391af8e0f997))
+- removed the posts placeholder module ([f4c8bdb](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f4c8bdb68819b5e374fac81b417d9b153f8c6753))
+
 # [0.5.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.4.0...v0.5.0) (2026-12-06)
 
 ### Features
