@@ -11,7 +11,7 @@ import { handlePendingMigrations } from './shared/infrastructure/migrate.js';
 try {
   process.loadEnvFile();
 } catch {
-  throw new Error('.env could not be found');
+  // no .env in CI — the job env provides DATABASE_URL, checked below
 }
 
 const connectionString = process.env['DATABASE_URL'];

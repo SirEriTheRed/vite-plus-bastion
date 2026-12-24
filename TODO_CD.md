@@ -313,7 +313,7 @@ then merge to `main` and watch both images build and deploy.
       → `pnpm --filter @vite-bastion/api db:migrate`
 - [x] 4.4 A helper that reads the current session from a request, used on one
       test route to prove protection works
-- [ ] 4.5 Auth tests need a real database: add a `postgres:18-alpine`
+- [x] 4.5 Auth tests need a real database: add a `postgres:18-alpine`
       service container to `quality.yml` (health command `pg_isready`),
       `DATABASE_URL=postgres://app:app@localhost:5432/app` for the job, and
       run `db:migrate` before `test:coverage`
