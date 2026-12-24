@@ -21,4 +21,4 @@ const database = createDatabase(connectionString);
 
 const app = buildApp({ database });
 
-await app.listen({ port: 3000 });
+await app.listen({ port: 3000, host: '0.0.0.0' });
