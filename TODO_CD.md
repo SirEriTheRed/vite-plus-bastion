@@ -222,7 +222,7 @@ docker run --rm --network host --env-file apps/api/.env vite-plus-bastion-api:lo
 curl localhost:3000/api/health
 ```
 
-- [ ] 3.3 `infra/compose.yml`: add the `api` service (it needs the `data`
+- [x] 3.3 `infra/compose.yml`: add the `api` service (it needs the `data`
       network from 2.1, so the db stack must already be running):
 
 ```yaml
