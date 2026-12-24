@@ -151,7 +151,7 @@ docker compose -f infra/db/compose.yml exec db psql -U app -d app -c '\dt'
 The first real migration file (`0001_auth.sql`) arrives in step 4.3 — for
 now the runner proving it bootstraps and is idempotent is enough.
 
-- [ ] 2.7 `deploy-db.yml` — its own workflow, so app merges never touch the
+- [x] 2.7 `deploy-db.yml` — its own workflow, so app merges never touch the
       database. Same join-tailnet + SSH steps as `deploy-web.yml`, but the
       trigger and the command are:
 
@@ -167,6 +167,9 @@ on:
 cd ~/vite-plus-bastion && git pull --ff-only
 docker compose -f infra/db/compose.yml up -d
 ```
+
+      Migrations do not run here yet — `db:migrate` joins this workflow when
+      step 4.3 lands the first real migration file.
 
 ## 3. CI/CD — ship the API on merge
 
