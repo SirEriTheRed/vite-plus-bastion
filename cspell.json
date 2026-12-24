@@ -88,6 +88,7 @@
     "sonarjs",
     "unicorn",
     "vitest",
+    "Kysely",
     "vueuse",
     "knip",
     "secretlint",
@@ -133,7 +134,11 @@
     "katex",
     "Vulns",
     "voidzero",
-    "unstub"
+    "unstub",
+    "healthcheck",
+    "isready",
+    "timestamptz",
+    "tailnet"
   ],
   "flagWords": [],
   "ignorePaths": [
