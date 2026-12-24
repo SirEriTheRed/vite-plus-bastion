@@ -25,6 +25,7 @@
     "build": "tsc -p tsconfig.json",
     "clean": "rm -rf dist",
     "cleanup": "rm -rf dist reports",
+    "db:migrate": "tsx src/migrate.ts",
     "dev": "tsx watch src/index.ts",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -34,7 +35,12 @@
     "type-check": "tsc --noEmit",
     "type-check:tests": "tsc --noEmit -p tsconfig.test.json"
   },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1"
+  },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "5.1.2",
     "tsx": "4.23.15",
     "vite": "8.4.0",
