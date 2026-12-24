@@ -5,6 +5,9 @@
     "@semantic-release/npm"
   ],
   "ignoreBinaries": ["actionlint", "dot", "osv-scanner", "reuse", "zizmor"],
+  "ignoreIssues": {
+    "apps/api/src/shared/infrastructure/auth.ts": ["exports"]
+  },
   "rules": {
     "files": "error",
     "dependencies": "error",

@@ -304,10 +304,11 @@ then merge to `main` and watch both images build and deploy.
 
 - [x] 4.1 `pnpm --filter @vite-bastion/api add better-auth` — `pg` and
       `@types/pg` are already in from step 2; auth and the app share one pool
-- [ ] 4.2 `src/shared/infrastructure/auth.ts` with
+- [x] 4.2 `src/shared/infrastructure/auth.ts` with
       `betterAuth({ database: pool })`, mounted through the official Fastify
       catch-all at `/api/auth/*` (better-auth docs → Fastify integration)
-- [ ] 4.3 Generate the tables: `cd apps/api && npx @better-auth/cli generate`
+- [x] 4.3 Generate the tables: `cd apps/api && npx auth generate`
+      (`@better-auth/cli` was renamed to `auth` upstream)
       → move/rename the SQL it writes to `apps/api/migrations/0001_auth.sql`
       → `pnpm --filter @vite-bastion/api db:migrate`
 - [ ] 4.4 A helper that reads the current session from a request, used on one
