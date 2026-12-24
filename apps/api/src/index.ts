@@ -3,11 +3,22 @@
 //
 // SPDX-License-Identifier: MIT
 
-/**
- * Returns a greeting.
- * @returns "hello world!"
- * @example logHello() // "hello world!"
- */
-export function logHello(): string {
-  return 'hello world!';
+import { buildApp } from './bootstrap/app.js';
+import { createDatabase } from './shared/infrastructure/create-database.js';
+
+try {
+  process.loadEnvFile();
+} catch {
+  throw new Error('.env could not be found');
 }
+
+const connectionString = process.env['DATABASE_URL'];
+
+if (!connectionString) {
+  throw new Error('DATABASE_URL is not set');
+}
+const database = createDatabase(connectionString);
+
+const app = buildApp({ database });
+
+await app.listen({ port: 3000 });
