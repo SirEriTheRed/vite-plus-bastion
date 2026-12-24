@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.7.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.6.1...v0.7.0) (2026-12-24)
+
+### Features
+
+- **api:** add fastify server, postgres and migration runner ([e871724](https://github.com/SirEriTheRed/vite-plus-bastion/commit/e871724c7b9281122ad2018392e503f0617d6c18))
+
 ## [0.6.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.6.0...v0.6.1) (2026-12-07)
 
 ### Bug Fixes
