@@ -279,7 +279,7 @@ calls `${BASE_URL}api/...`.
       to `needs: [build, build-api]`. Nothing else: `docker compose up -d
     --pull always` pulls every service in the file.
 
-- [ ] 3.6 On the target, **before** the first merge containing 3.1–3.5:
+- [x] 3.6 On the target, **before** the first merge containing 3.1–3.5:
 
 ```bash
 cd ~/vite-plus-bastion && git pull --ff-only
