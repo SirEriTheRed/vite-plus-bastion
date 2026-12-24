@@ -292,7 +292,7 @@ If `infra/.env` or the `data` network is missing when the merge lands,
 `docker compose up` fails: the site keeps serving the running containers,
 but the workflow goes red.
 
-- [ ] 3.7 Verify:
+- [x] 3.7 Verify:
 
 ```bash
 curl localhost:8080/vite-plus-bastion/api/health # through the proxy (edge maps 8080 → 80)
@@ -302,7 +302,7 @@ then merge to `main` and watch both images build and deploy.
 
 ## 4. better-auth — logins
 
-- [ ] 4.1 `pnpm --filter @vite-bastion/api add better-auth` — `pg` and
+- [x] 4.1 `pnpm --filter @vite-bastion/api add better-auth` — `pg` and
       `@types/pg` are already in from step 2; auth and the app share one pool
 - [ ] 4.2 `src/shared/infrastructure/auth.ts` with
       `betterAuth({ database: pool })`, mounted through the official Fastify
