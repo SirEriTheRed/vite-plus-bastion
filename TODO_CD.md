@@ -173,11 +173,11 @@ docker compose -f infra/db/compose.yml up -d
 
 ## 3. CI/CD — ship the API on merge
 
-- [ ] 3.1 `.dockerignore`: add `.env`. **The repo and the GHCR images are
+- [x] 3.1 `.dockerignore`: add `.env`. **The repo and the GHCR images are
       public — today `COPY . .` would bake `apps/api/.env` and `infra/.env`
       into the image.**
 
-- [ ] 3.2 `apps/api/Dockerfile`: same workspace pattern as
+- [x] 3.2 `apps/api/Dockerfile`: same workspace pattern as
       `apps/web/Dockerfile`, but the runtime runs a server instead of
       serving files (no nginx):
 
