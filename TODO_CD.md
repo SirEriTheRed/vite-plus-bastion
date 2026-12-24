@@ -259,7 +259,7 @@ DATABASE_URL=postgresql://app:<the same password>@db:5432/app
 `db:5432` is the container hostname on the `data` network — never
 `localhost` inside a container.
 
-- [ ] 3.4 `infra/proxy/route.caddy`: one more block (the project prefix is
+- [x] 3.4 `infra/proxy/route.caddy`: one more block (the project prefix is
       mandatory — the proxy is shared between projects, a bare `/api` would
       collide):
 
@@ -273,7 +273,7 @@ handle /vite-plus-bastion/api/* {
 Fastify then sees plain `/api/*` locally and in production; the web client
 calls `${BASE_URL}api/...`.
 
-- [ ] 3.5 `deploy-web.yml`: duplicate the `build` job as `build-api` — same
+- [x] 3.5 `deploy-web.yml`: duplicate the `build` job as `build-api` — same
       steps, but `-f apps/api/Dockerfile` and
       `IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api` — and change the deploy job
       to `needs: [build, build-api]`. Nothing else: `docker compose up -d
