@@ -23,7 +23,9 @@ const database = createDatabase(connectionString);
 
 const applied = await handlePendingMigrations({
   database,
-  migrationsDirectory: resolve('migrations'),
+  // module-relative: the api container runs dist/migrate.js from /app, a
+  // cwd-relative path would silently resolve to an empty directory there
+  migrationsDirectory: resolve(import.meta.dirname, '../migrations'),
 });
 
 console.log(applied.length === 0 ? 'nothing to apply' : `applied: ${applied.join(', ')}`);

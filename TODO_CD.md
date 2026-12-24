@@ -168,8 +168,10 @@ cd ~/vite-plus-bastion && git pull --ff-only
 docker compose -f infra/db/compose.yml up -d
 ```
 
-      Migrations do not run here yet — `db:migrate` joins this workflow when
-      step 4.3 lands the first real migration file.
+      Migrations run here too since step 4.3: `db:migrate` executes
+      `apps/api/dist/migrate.js` in the api image after the db stack is
+      healthy, and pushes touching `apps/api/migrations/**` trigger this
+      workflow.
 
 ## 3. CI/CD — ship the API on merge
 
