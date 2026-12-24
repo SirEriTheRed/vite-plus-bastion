@@ -27,24 +27,24 @@
     "cleanup": "rm -rf dist reports",
     "db:migrate": "tsx src/migrate.ts",
     "dev": "tsx watch src/index.ts",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:coverage:watch": "vitest --coverage",
-    "test:ui": "vitest --ui",
-    "test:watch": "vitest",
+    "test": "vp test run",
+    "test:coverage": "vp test run --coverage",
+    "test:coverage:watch": "vp test --coverage",
+    "test:ui": "vp test --ui",
+    "test:watch": "vp test",
     "type-check": "tsc --noEmit",
     "type-check:tests": "tsc --noEmit -p tsconfig.test.json"
   },
   "dependencies": {
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",
-    "@vitest/coverage-v8": "5.1.2",
-    "tsx": "4.23.15",
-    "vite": "8.4.0",
-    "vitest": "5.1.2"
+    "@vitest/coverage-v8": "catalog:",
+    "tsx": "4.23.16",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=26"

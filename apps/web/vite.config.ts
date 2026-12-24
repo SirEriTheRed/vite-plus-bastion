@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
 import { compression } from 'vite-plugin-compression2';
 import { VitePWA } from 'vite-plugin-pwa';
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
 
 // Subpath the app is served under (proxy strips it before nginx sees the request).
 // Keep in sync with infra/proxy/route.caddy — see "Serving the web app under a subpath" in README.md.

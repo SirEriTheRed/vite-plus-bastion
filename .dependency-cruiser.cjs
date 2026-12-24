@@ -33,6 +33,7 @@ module.exports = {
           '[.]d[.]ts$', // TypeScript declaration files
           '(^|/)tsconfig(?:\\.base)?[.]json$', // TypeScript config
           '(^|/)(?:babel|webpack)[.]config[.](?:js|cjs|mjs|ts|cts|mts|json)$', // other configs
+          '(^|/)(?:vite|vitest)[.]config[.]ts$', // loaded by the build/test tool, never imported
           '(^|/)src/index[.]ts$', // entry point - allowed orphan
         ],
       },
