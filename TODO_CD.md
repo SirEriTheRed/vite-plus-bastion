@@ -311,7 +311,7 @@ then merge to `main` and watch both images build and deploy.
       (`@better-auth/cli` was renamed to `auth` upstream)
       → move/rename the SQL it writes to `apps/api/migrations/0001_auth.sql`
       → `pnpm --filter @vite-bastion/api db:migrate`
-- [ ] 4.4 A helper that reads the current session from a request, used on one
+- [x] 4.4 A helper that reads the current session from a request, used on one
       test route to prove protection works
 - [ ] 4.5 Auth tests need a real database: add a `postgres:18-alpine`
       service container to `quality.yml` (health command `pg_isready`),

@@ -7,11 +7,12 @@ import { fromNodeHeaders } from 'better-auth/node';
 import createFastify from 'fastify';
 import type { Pool } from 'pg';
 
-import { createAuth } from '../shared/infrastructure/auth.js';
+import { createAuth, getSession } from '../shared/infrastructure/auth.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     database: Pool;
+    auth: ReturnType<typeof createAuth>;
   }
 }
 
@@ -28,6 +29,7 @@ export function buildApp(options: { database: Pool }) {
   fastify.get('/api/health', () => ({ status: 'ok' }));
 
   const auth = createAuth(options.database);
+  fastify.decorate('auth', auth);
 
   // official fastify guide: bridge fetch-style handler <-> fastify request/reply
   fastify.route({
@@ -51,6 +53,15 @@ export function buildApp(options: { database: Pool }) {
       });
       return reply.send(response.body ? await response.text() : null);
     },
+  });
+
+  // test route for step 4.4: proves a session cookie is required
+  fastify.get('/api/me', async (request, reply) => {
+    const session = await getSession(request);
+    if (!session) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    return { user: session.user };
   });
 
   return fastify;

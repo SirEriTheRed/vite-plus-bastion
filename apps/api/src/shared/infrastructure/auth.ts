@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: MIT
 
 import { betterAuth } from 'better-auth';
+import { fromNodeHeaders } from 'better-auth/node';
+import type { FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 
 import { createDatabase } from './create-database.js';
@@ -14,6 +16,12 @@ export const authConfig = {
 
 export function createAuth(database: Pool) {
   return betterAuth({ database, ...authConfig });
+}
+
+// reads the session cookies off a request and resolves them against the
+// session table — null means "not logged in", never an error
+export async function getSession(request: FastifyRequest) {
+  return request.server.auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
 }
 
 // CLI entry: better-auth's CLI wants an instance exported as `auth` or default.
