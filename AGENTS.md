@@ -201,7 +201,9 @@ binaries: `actionlint`, `dot`, `osv-scanner`, `reuse`, `zizmor`.
 
 - `verbatimModuleSyntax: true`: use `import type` for type-only imports and `.js`
   extensions in relative imports.
-- `skipLibCheck: false`: all `.d.ts` in node_modules are checked.
+- `skipLibCheck: true`: third-party `.d.mts` are skipped — better-auth declares
+  DOM globals (`HeadersInit`, `JsonWebKey`) and a `bun:sqlite` import that do not
+  exist in this Node project; our own sources are still fully checked.
 - `exactOptionalPropertyTypes: true`: you cannot assign `undefined` to an optional
   property.
 - `noUncheckedIndexedAccess: true`: indexed access returns `T | undefined`.

@@ -6,6 +6,8 @@
 import type { Pool } from 'pg';
 import pg from 'pg';
 
-export function createDatabase(connectionString: string): Pool {
+// connectionString may be undefined: pg then falls back to the PG* env vars /
+// local socket instead of parsing a string (its config check is truthy-based)
+export function createDatabase(connectionString: string | undefined): Pool {
   return new pg.Pool({ connectionString });
 }

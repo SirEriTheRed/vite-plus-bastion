@@ -29,6 +29,24 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read # only needs to read repo
+    env:
+      # throwaway credentials for the service container below; the auth tests
+      # (step 4.4) and db:migrate need a real database
+      DATABASE_URL: postgres://app:app@localhost:5432/app
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +74,7 @@ jobs:
       - run: pnpm run package:sort --check
       - run: pnpm run type-check
       - run: pnpm run type-check:tests
+      - run: pnpm --filter @vite-bastion/api db:migrate
       - run: pnpm run test:coverage
       - run: pnpm exec knip
       - run: pnpm run depcruise

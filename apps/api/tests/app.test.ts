@@ -9,7 +9,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../src/bootstrap/app.js';
 
 function createFakePool(): Pool {
-  return { end: vi.fn<() => Promise<void>>().mockResolvedValue(undefined) } as unknown as Pool;
+  // "connect" is how better-auth duck-types a pg pool, without it the adapter init rejects
+  return {
+    connect: vi.fn<(connection: string) => void>(),
+    end: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  } as unknown as Pool;
 }
 
 describe(buildApp, () => {
@@ -38,7 +42,9 @@ describe(buildApp, () => {
     expect.hasAssertions();
 
     const end = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
-    const app = buildApp({ database: { end } as unknown as Pool });
+    const app = buildApp({
+      database: { connect: vi.fn<(connection: string) => void>(), end } as unknown as Pool,
+    });
 
     await app.close();
 
