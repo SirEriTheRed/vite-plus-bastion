@@ -317,7 +317,7 @@ then merge to `main` and watch both images build and deploy.
       service container to `quality.yml` (health command `pg_isready`),
       `DATABASE_URL=postgres://app:app@localhost:5432/app` for the job, and
       run `db:migrate` before `test:coverage`
-- [ ] 4.6 The browser lives under `/vite-plus-bastion` — check the session
+- [x] 4.6 The browser lives under `/vite-plus-bastion` — check the session
       cookie path covers the API routes, then verify sign-up → session →
       protected route with curl
 
