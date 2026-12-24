@@ -3,6 +3,8 @@
 //
 // SPDX-License-Identifier: MIT
 
+import net from 'node:net';
+
 import { describe, expect, it } from 'vitest';
 
 import { buildApp } from '../src/bootstrap/app.js';
@@ -29,6 +31,13 @@ function getSessionCookie(cookies: { name: string; value: string }[]) {
     throw new Error('sign-up answered without a session cookie');
   }
   return cookie;
+}
+
+function getListenPort(address: string | { port: number } | null) {
+  if (typeof address === 'object' && address !== null) {
+    return address.port;
+  }
+  throw new Error('server is not listening on a TCP port');
 }
 
 // better-auth introspects the real schema on its first request, so these run
@@ -63,6 +72,49 @@ describe.skipIf(!databaseUrl)('session protection', () => {
 
     expect(me.statusCode).toBe(200);
     expect(me.json()).toMatchObject({ user: { email } });
+
+    await app.close();
+  });
+
+  it('proxies a GET through the auth catch-all without a body', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+
+    const session = await app.inject({ method: 'GET', url: '/api/auth/get-session' });
+
+    expect(session.statusCode).toBe(200);
+    expect(session.body).toBe('null');
+
+    await app.close();
+  });
+
+  // HTTP/1.0 allows requests without a Host header, which Fastify's inject
+  // cannot produce — a raw socket is the only way to reach that fallback
+  it('falls back to localhost for a request without a Host header', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    await app.listen({ port: 0, host: '127.0.0.1' });
+
+    const port = getListenPort(app.server.address());
+    const raw = await new Promise<string>((resolve, reject) => {
+      const socket = net.connect(port, '127.0.0.1', () => {
+        socket.write('GET /api/auth/get-session HTTP/1.0\r\n\r\n');
+      });
+      let data = '';
+      socket.on('data', (chunk) => {
+        data += chunk.toString();
+      });
+      socket.on('end', () => {
+        resolve(data);
+      });
+      socket.on('error', reject);
+    });
+
+    // Node always answers HTTP/1.1, even to a 1.0 request
+    expect(raw.startsWith('HTTP/1.1 200 ')).toBe(true);
+    expect(raw.endsWith('\r\n\r\nnull')).toBe(true);
 
     await app.close();
   });

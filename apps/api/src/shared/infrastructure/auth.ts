@@ -28,6 +28,6 @@ export async function getSession(request: FastifyRequest) {
 // It introspects the live DATABASE_URL (read-only), the pool is never acquired
 // at runtime — production uses createAuth with the shared app pool.
 export const auth = betterAuth({
-  database: createDatabase(process.env['DATABASE_URL'] ?? ''),
+  database: createDatabase(process.env['DATABASE_URL']),
   ...authConfig,
 });

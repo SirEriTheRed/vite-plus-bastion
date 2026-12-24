@@ -51,7 +51,9 @@ export function buildApp(options: { database: Pool }) {
       response.headers.forEach((value, key) => {
         reply.header(key, value);
       });
-      return reply.send(response.body ? await response.text() : null);
+      // Response.text() answers '' for body-less responses (302, 204), which
+      // Fastify sends as an empty payload — same wire result as null
+      return reply.send(await response.text());
     },
   });
 
