@@ -173,11 +173,11 @@ docker compose -f infra/db/compose.yml up -d
 
 ## 3. CI/CD — ship the API on merge
 
-- [ ] 3.1 `.dockerignore`: add `.env`. **The repo and the GHCR images are
+- [x] 3.1 `.dockerignore`: add `.env`. **The repo and the GHCR images are
       public — today `COPY . .` would bake `apps/api/.env` and `infra/.env`
       into the image.**
 
-- [ ] 3.2 `apps/api/Dockerfile`: same workspace pattern as
+- [x] 3.2 `apps/api/Dockerfile`: same workspace pattern as
       `apps/web/Dockerfile`, but the runtime runs a server instead of
       serving files (no nginx):
 
@@ -222,7 +222,7 @@ docker run --rm --network host --env-file apps/api/.env vite-plus-bastion-api:lo
 curl localhost:3000/api/health
 ```
 
-- [ ] 3.3 `infra/compose.yml`: add the `api` service (it needs the `data`
+- [x] 3.3 `infra/compose.yml`: add the `api` service (it needs the `data`
       network from 2.1, so the db stack must already be running):
 
 ```yaml
@@ -259,7 +259,7 @@ DATABASE_URL=postgresql://app:<the same password>@db:5432/app
 `db:5432` is the container hostname on the `data` network — never
 `localhost` inside a container.
 
-- [ ] 3.4 `infra/proxy/route.caddy`: one more block (the project prefix is
+- [x] 3.4 `infra/proxy/route.caddy`: one more block (the project prefix is
       mandatory — the proxy is shared between projects, a bare `/api` would
       collide):
 
@@ -273,13 +273,13 @@ handle /vite-plus-bastion/api/* {
 Fastify then sees plain `/api/*` locally and in production; the web client
 calls `${BASE_URL}api/...`.
 
-- [ ] 3.5 `deploy-web.yml`: duplicate the `build` job as `build-api` — same
+- [x] 3.5 `deploy-web.yml`: duplicate the `build` job as `build-api` — same
       steps, but `-f apps/api/Dockerfile` and
       `IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api` — and change the deploy job
       to `needs: [build, build-api]`. Nothing else: `docker compose up -d
     --pull always` pulls every service in the file.
 
-- [ ] 3.6 On the target, **before** the first merge containing 3.1–3.5:
+- [x] 3.6 On the target, **before** the first merge containing 3.1–3.5:
 
 ```bash
 cd ~/vite-plus-bastion && git pull --ff-only

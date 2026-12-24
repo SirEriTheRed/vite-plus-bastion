@@ -11,8 +11,26 @@ services:
       - edge
     restart: unless-stopped
 
-# Created once by the shared edge (infra/edge/), see README.md.
+  api:
+    image: ghcr.io/sirerithered/vite-plus-bastion-api:${TAG:-latest}
+    container_name: vite-plus-bastion-api
+    env_file: .env
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/api/health']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - edge
+      - data
+    restart: unless-stopped
+
+# edge: created by the shared edge (infra/edge/), see README.md.
+# data: created by the db stack (infra/db/compose.yml).
 networks:
   edge:
     external: true
     name: edge
+  data:
+    external: true
+    name: data
