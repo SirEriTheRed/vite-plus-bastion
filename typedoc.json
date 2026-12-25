@@ -1,4 +1,5 @@
 {
+  "tsconfig": "./apps/api/tsconfig.json",
   "entryPoints": ["apps/api/src/**/*.ts"],
   "entryPointStrategy": "expand",
   "out": "docs/api",
