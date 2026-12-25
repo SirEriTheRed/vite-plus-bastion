@@ -50,4 +50,4 @@ jobs:
             "$PC_USER@$PC_HOST" \
             "cd ~/vite-plus-bastion && git pull --ff-only && \
               docker compose -f infra/db/compose.yml up -d --wait && \
-              docker compose -f infra/compose.yml run --rm api node apps/api/dist/migrate.js"
+              docker compose -f infra/compose.yml run --rm --pull always api node apps/api/dist/migrate.js"
