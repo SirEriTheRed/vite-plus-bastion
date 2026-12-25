@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.9.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.8.0...v0.9.0) (2026-12-25)
+
+### Features
+
+- **contracts:** shared zod contracts package for api and web ([e7a2623](https://github.com/SirEriTheRed/vite-plus-bastion/commit/e7a2623c1533eafe2cab0afbea40af6806fe682a))
+
 # [0.8.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.7.0...v0.8.0) (2026-12-25)
 
 ### Bug Fixes
