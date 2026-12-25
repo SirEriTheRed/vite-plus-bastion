@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
 import { UserAvatarList } from '../../../shared/users';
-import type { Task } from '../types/task.types';
+import type { Task } from '@vite-bastion/contracts';
 
 import SubTaskProgress from './SubTaskProgress.vue';
 import TaskPriority from './TaskPriority.vue';

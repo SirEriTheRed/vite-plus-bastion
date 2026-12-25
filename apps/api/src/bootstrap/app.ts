@@ -5,6 +5,7 @@
 
 import { fromNodeHeaders } from 'better-auth/node';
 import createFastify from 'fastify';
+import { validatorCompiler } from 'fastify-type-provider-zod';
 import type { Pool } from 'pg';
 
 import { createAuth, getSession } from '../shared/infrastructure/auth.js';
@@ -20,6 +21,10 @@ export function buildApp(options: { database: Pool }) {
   const fastify = createFastify({
     logger: true,
   });
+
+  // request bodies declared with a zod schema from @vite-bastion/contracts
+  // are validated by Fastify before the handler runs (step 5.3)
+  fastify.setValidatorCompiler(validatorCompiler);
 
   fastify.decorate('database', options.database);
   fastify.addHook('onClose', async () => {

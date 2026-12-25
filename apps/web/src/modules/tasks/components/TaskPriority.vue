@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 import { onMounted, ref } from 'vue';
 
 import { fetchPriority } from '../services/priorities-api.service';
-import type { Priority } from '../types/task.types';
+import type { Priority } from '@vite-bastion/contracts';
 
 const props = defineProps<{ priorityId: number }>();
 

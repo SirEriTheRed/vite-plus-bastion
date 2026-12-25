@@ -51,7 +51,12 @@ export default tseslint.config(
     ignores: ["**/*.test.ts", "**/*.spec.ts"],
     languageOptions: {
       parserOptions: {
-        project: ["tsconfig.base.json", "apps/api/tsconfig.json", "apps/web/tsconfig.json"],
+        project: [
+          "tsconfig.base.json",
+          "apps/api/tsconfig.json",
+          "apps/web/tsconfig.json",
+          "packages/contracts/tsconfig.json",
+        ],
         tsconfigRootDir: import.meta.dirname,
       },
     },

@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 import { onMounted, ref } from 'vue';
 
 import { fetchTag } from '../services/tags-api.service';
-import type { Tag } from '../types/task.types';
+import type { Tag } from '@vite-bastion/contracts';
 
 const props = defineProps<{ tagId: number }>();
 

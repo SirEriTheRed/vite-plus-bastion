@@ -14,7 +14,6 @@ const REQUIRED_ENTRIES = [
   'composables',
   'services',
   'stores',
-  'types',
   'tests',
 ] as const;
 
@@ -26,7 +25,7 @@ describe('module structure', () => {
     expect(moduleNames.length).toBeGreaterThan(0);
   });
 
-  it.each(moduleNames)('module %s exposes index.ts and the 7 standard folders', (moduleName) => {
+  it.each(moduleNames)('module %s exposes index.ts and the 6 standard folders', (moduleName) => {
     expect.hasAssertions();
 
     const entries = readdirSync(join(MODULES_DIRECTORY, moduleName));
