@@ -8,13 +8,13 @@
 
 > **createDatabase**(`connectionString`): `Pool`
 
-Defined in: [apps/api/src/shared/infrastructure/create-database.ts:9](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/shared/infrastructure/create-database.ts#L9)
+Defined in: [apps/api/src/shared/infrastructure/create-database.ts:11](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/shared/infrastructure/create-database.ts#L11)
 
 ## Parameters
 
 ### connectionString
 
-`string`
+`string` \| `undefined`
 
 ## Returns
 

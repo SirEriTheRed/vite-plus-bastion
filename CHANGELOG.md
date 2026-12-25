@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.8.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.7.0...v0.8.0) (2026-12-25)
+
+### Bug Fixes
+
+- **api:** listen on all interfaces so the edge proxy can reach the container ([dfa70b3](https://github.com/SirEriTheRed/vite-plus-bastion/commit/dfa70b349a898b2d608865adaf17c0b29cc5dbb0))
+- **ci:** merge main into reused release branch before publishing ([7d8e15b](https://github.com/SirEriTheRed/vite-plus-bastion/commit/7d8e15bbebd12f37f574a9976fc150f37a48f52f))
+- **docs:** point typedoc at apps/api tsconfig for skipLibCheck ([c237a55](https://github.com/SirEriTheRed/vite-plus-bastion/commit/c237a556a6618c58ea32fbfdc177192d8b0a77c3))
+- **infra:** mount db volume at parent directory for postgres 18 ([ad655b6](https://github.com/SirEriTheRed/vite-plus-bastion/commit/ad655b6e3f5a1c283ff0f7c1a87b9c1b25340c27))
+- **proxy:** rewrite api path after handle_path strips the prefix ([a6f503f](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a6f503fda19e63eba1819d89a3bc15527a71873b))
+
+### Features
+
+- **api:** add api dockerfile and allow running without .env ([ce488c2](https://github.com/SirEriTheRed/vite-plus-bastion/commit/ce488c2c76791ec92d24890a0530df46df576002))
+- **api:** add getSession helper and the protected /api/me route ([a06ad8b](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a06ad8bb29ec0cafadc4e5d0c81fe1806b7d79b9))
+- **api:** mount better-auth and add the auth schema migration ([c216c6c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/c216c6c470e34fe85c5cf57e435ca4cdc3734131))
+- **infra:** add api service to stack compose file ([7f5da9e](https://github.com/SirEriTheRed/vite-plus-bastion/commit/7f5da9e7ca72762741c9e210dddf4a9554c6f252))
+- **proxy:** route api traffic through the edge proxy ([5f5ce9d](https://github.com/SirEriTheRed/vite-plus-bastion/commit/5f5ce9d3fa1a6baa9d21e39ece11339be76781bc))
+
 # [0.7.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.6.1...v0.7.0) (2026-12-24)
 
 ### Features
