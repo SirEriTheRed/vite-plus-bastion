@@ -108,8 +108,12 @@ jobs:
           # Reuse an existing remote release branch instead of recreating it from
           # main: a divergent local branch makes the push non-fast-forward.
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            git fetch origin "$BRANCH"
+            git fetch origin "$BRANCH" main
             git checkout -B "$BRANCH" "origin/$BRANCH"
+            # The branch can be stale (a previous run failed after creating it):
+            # merge main in, otherwise the release ships without commits merged
+            # after the failure. Fast-forwards when the branch has no own commit.
+            git merge --no-edit origin/main
           else
             git checkout -B "$BRANCH"
             git push -u origin "$BRANCH"
