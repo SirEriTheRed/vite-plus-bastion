@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { User } from './user.types';
+import type { User } from '@vite-bastion/contracts';
 
 const USERS_URL = `${import.meta.env.BASE_URL}usersPlaceHolder.json`;
 

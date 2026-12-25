@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { Tag } from '../types/task.types';
+import type { Tag } from '@vite-bastion/contracts';
 
 export async function fetchEntityById(
   url: string,

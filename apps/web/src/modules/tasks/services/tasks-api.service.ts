@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { Task } from '../types/task.types';
+import type { Task } from '@vite-bastion/contracts';
 
 const TASKS_URL = `${import.meta.env.BASE_URL}tasksPlaceHolder.json`;
 

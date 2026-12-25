@@ -9,7 +9,7 @@ import { VueDraggable } from 'vue-draggable-plus';
 
 import TaskColumn from '../components/TaskColumn.vue';
 import { fetchProjectById } from '../services/projects-api.service';
-import type { TaskColumn as TaskColumnData } from '../types/task.types';
+import type { TaskColumn as TaskColumnData } from '@vite-bastion/contracts';
 
 const DEFAULT_PROJECT_ID = 1;
 const columns = ref<TaskColumnData[]>([]);

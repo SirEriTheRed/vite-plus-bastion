@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: MIT
 
+import type { Task } from '@vite-bastion/contracts';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
 import { fetchTasks } from '../services/tasks-api.service';
-import type { Task } from '../types/task.types';
 
 export const useTasksStore = defineStore('tasks', () => {
   const tasks = ref<Task[]>([]);

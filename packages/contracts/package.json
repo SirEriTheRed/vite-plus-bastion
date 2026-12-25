@@ -1,0 +1,36 @@
+{
+  "name": "@vite-bastion/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared data contracts between the API and the web app of the vite-plus-bastion template",
+  "keywords": [
+    "typescript",
+    "contracts",
+    "template"
+  ],
+  "homepage": "https://github.com/SirEriTheRed/vite-plus-bastion#readme",
+  "bugs": {
+    "url": "https://github.com/SirEriTheRed/vite-plus-bastion/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SirEriTheRed/vite-plus-bastion.git"
+  },
+  "license": "MIT",
+  "author": "erithered",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "cleanup": "rm -rf dist",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "engines": {
+    "node": ">=26"
+  }
+}

@@ -12,7 +12,7 @@ SPDX-License-Identifier: MIT
 - `.github/workflows/quality.yml` runs on `workflow_call` (from `release.yml`), push to
   `develop`, and pull_request to `main`. Jobs:
   - `check` (required): REUSE compliance (`fsfe/reuse-action@v6`, SHA-pinned, right after
-    checkout) → `lint` → `lint:package` → `ls-lint` → `lint:spell` →
+    checkout) → `contracts build` → `lint` → `lint:package` → `ls-lint` → `lint:spell` →
     `secretlint` → `format:check` → `pnpm run editorconfig` (devDependency binary, not the
     GitHub action) → `package:sort --check` → `type-check` → `type-check:tests` →
     `test:coverage` → `knip` → `depcruise`
@@ -52,60 +52,60 @@ SPDX-License-Identifier: MIT
 
 ## Commands
 
-| Command                          | Action                                                                                                                                   |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm run build`                 | `pnpm -r build`, compiles each package's `src/` → `dist/`                                                                                |
-| `pnpm run clean`                 | `pnpm -r clean`, removes each package's build output                                                                                     |
-| `pnpm run cleanup`               | `rm -rf dist reports .nyc_output tmp temp .cache *.tsbuildinfo && pnpm -r cleanup`                                                       |
-| `pnpm run check`                 | aggregate local gate: lint → lint:package → type-check(+tests) → format:check → editorconfig → ls-lint → knip → depcruise                |
-| `pnpm run dev`                   | `pnpm -r --parallel dev`, every package's dev script concurrently                                                                        |
-| `pnpm run type-check`            | `pnpm -r type-check`, `tsc --noEmit` per package (source only)                                                                           |
-| `pnpm run type-check:tests`      | `pnpm -r type-check:tests`, `tsc --noEmit -p tsconfig.test.json` per package (source + tests)                                            |
-| `pnpm run lint`                  | `eslint .` (flat config, strict type-checked)                                                                                            |
-| `pnpm run lint:fix`              | `eslint . --fix`                                                                                                                         |
-| `pnpm run lint:package`          | `npmPkgJsonLint .`, `package.json` convention lint                                                                                       |
-| `pnpm run format`                | `vp fmt`                                                                                                                                 |
-| `pnpm run format:check`          | `vp fmt --check`                                                                                                                         |
-| `pnpm run editorconfig`          | `editorconfig-checker`, whitespace, EOL, charset rules                                                                                   |
-| `pnpm run editorconfig:docker`   | `docker run --rm --volume=$PWD:/check mstruebing/editorconfig-checker`                                                                   |
-| `pnpm run lint:spell`            | `cspell lint "**/*.{ts,md,json}"`, spell-check source and docs                                                                           |
-| `pnpm run ls-lint`               | `ls-lint`, filename/dir linter (`kebab-case`, `.ls-lint.yml`)                                                                            |
-| `pnpm run package:sort`          | `sort-package-json`, normalizes `package.json` (`--check` in CI)                                                                         |
-| `pnpm run licenses`              | `license-checker`, lists licenses of npm dependencies                                                                                    |
-| `pnpm run secretlint`            | `secretlint "**/*"`, scans the repo for hardcoded secrets                                                                                |
-| `pnpm run secretlint:mask`       | `secretlint --maskSecrets "**/*"`, same, secrets masked in output                                                                        |
-| `pnpm test`                      | `pnpm -r test`, fast without coverage (80% thresholds via `pnpm run test:coverage`)                                                      |
-| `pnpm run test:coverage`         | `pnpm -r test:coverage` → `apps/api/reports/coverage/` (80% thresholds)                                                                  |
-| `pnpm run test:coverage:watch`   | `pnpm -r test:coverage:watch`, watch with coverage                                                                                       |
-| `pnpm run test:watch`            | `pnpm -r test:watch`, watch mode                                                                                                         |
-| `pnpm run test:ui`               | `pnpm -r test:ui`, browser UI                                                                                                            |
-| `pnpm run osv`                   | `osv-scanner scan source -r .`, blocking (exit 1 on vuln)                                                                                |
-| `pnpm run osv:html`              | `osv-scanner --format html --output-file reports/osv-report.html`, blocking + HTML                                                       |
-| `pnpm run osv:html:force`        | same as `osv:html` but non-blocking (`\|\| true`) for local use                                                                          |
-| `pnpm run sbom`                  | `pnpm sbom --sbom-format spdx --lockfile-only` → `reports/sbom/sbom.spdx.json` (GitHub)                                                  |
-| `pnpm run sbom:cyclonedx`        | `pnpm sbom --sbom-format cyclonedx --lockfile-only` → `reports/sbom/sbom.cyclonedx.json`                                                 |
-| `pnpm run sbom:all`              | `pnpm run sbom && pnpm run sbom:cyclonedx`                                                                                               |
-| `pnpm run zizmor`                | `zizmor .`, GitHub Actions audit (requires `zizmor`); CI via `zizmorcore/zizmor-action@v0.6.4` → SARIF → Code scanning                   |
-| `pnpm run zizmor:sarif`          | `zizmor --format sarif . > reports/zizmor.sarif`, local SARIF preview (non-blocking)                                                     |
-| `pnpm run actionlint`            | `actionlint -color`, lints workflow files + shellcheck (blocking)                                                                        |
-| `pnpm run actionlint:docker`     | `docker run --rm -v $(pwd):/repo --workdir /repo rhysd/actionlint:1.7.12 -color`, same sans Go via Docker                                |
-| `pnpm run codeql`                | `bash scripts/codeql-scan.sh`, runs CodeQL queries locally                                                                               |
-| `pnpm run reuse`                 | `reuse lint`, REUSE/SPDX compliance (requires `reuse`); CI via `fsfe/reuse-action@v6` (blocking)                                         |
-| `pnpm run reuse:annotate`        | `bash scripts/reuse-annotate.sh`, adds missing SPDX headers; review `git diff` before committing                                         |
-| `pnpm run audit:signatures`      | `pnpm audit signatures`, strict Sigstore verify (exits non-zero on missing/invalid)                                                      |
-| `pnpm run audit:signatures:warn` | `pnpm audit signatures \|\| true`, non-blocking wrapper for CI (always exit 0)                                                           |
-| `pnpm run depcruise`             | `depcruise apps packages --output-type err-long`, dependency rules (blocking)                                                            |
-| `pnpm run depcruise:html`        | `depcruise apps packages --output-type err-html` → `reports/depcruiser/index.html`                                                       |
-| `pnpm run depcruise:graph`       | `depcruise apps packages --include-only '^(apps\|packages)/' --output-type dot \| dot -T svg > dependency-graph.svg` (requires Graphviz) |
-| `pnpm run docs`                  | `rm -rf docs/api && typedoc` → `docs/api/*.md` (markdown, committed; hand-written guides live next to it in `docs/`)                     |
-| `pnpm run docs:html`             | `typedoc --options typedoc.html.json` → `reports/docs/index.html` (HTML, gitignored)                                                     |
-| `pnpm run docs:watch`            | `typedoc --watch`                                                                                                                        |
-| `pnpm run knip`                  | `knip`, dead-code analysis                                                                                                               |
-| `pnpm run analyze`               | alias for `knip`                                                                                                                         |
-| `pnpm run commit`                | `cz`, commitizen interactive conventional-commit prompt                                                                                  |
-| `pnpm run prepare`               | `husky`, installs git hooks (runs automatically on `pnpm install`)                                                                       |
-| `pnpm run release`               | `semantic-release`                                                                                                                       |
-| `pnpm run release:dry`           | `semantic-release --dry-run`                                                                                                             |
+| Command                          | Action                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm run build`                 | `pnpm -r build`, compiles each package's `src/` → `dist/`                                                                                   |
+| `pnpm run clean`                 | `pnpm -r clean`, removes each package's build output                                                                                        |
+| `pnpm run cleanup`               | `rm -rf dist reports .nyc_output tmp temp .cache *.tsbuildinfo && pnpm -r cleanup`                                                          |
+| `pnpm run check`                 | aggregate local gate: contracts build → lint → lint:package → type-check(+tests) → format:check → editorconfig → ls-lint → knip → depcruise |
+| `pnpm run dev`                   | `pnpm -r --parallel dev`, every package's dev script concurrently                                                                           |
+| `pnpm run type-check`            | `pnpm --filter @vite-bastion/contracts build && pnpm -r type-check` (contracts must be built first: consumers resolve its `dist/*.d.ts`)    |
+| `pnpm run type-check:tests`      | contracts build first, then `pnpm -r type-check:tests`, `tsc --noEmit -p tsconfig.test.json` per package (source + tests)                   |
+| `pnpm run lint`                  | `eslint .` (flat config, strict type-checked)                                                                                               |
+| `pnpm run lint:fix`              | `eslint . --fix`                                                                                                                            |
+| `pnpm run lint:package`          | `npmPkgJsonLint .`, `package.json` convention lint                                                                                          |
+| `pnpm run format`                | `vp fmt`                                                                                                                                    |
+| `pnpm run format:check`          | `vp fmt --check`                                                                                                                            |
+| `pnpm run editorconfig`          | `editorconfig-checker`, whitespace, EOL, charset rules                                                                                      |
+| `pnpm run editorconfig:docker`   | `docker run --rm --volume=$PWD:/check mstruebing/editorconfig-checker`                                                                      |
+| `pnpm run lint:spell`            | `cspell lint "**/*.{ts,md,json}"`, spell-check source and docs                                                                              |
+| `pnpm run ls-lint`               | `ls-lint`, filename/dir linter (`kebab-case`, `.ls-lint.yml`)                                                                               |
+| `pnpm run package:sort`          | `sort-package-json`, normalizes `package.json` (`--check` in CI)                                                                            |
+| `pnpm run licenses`              | `license-checker`, lists licenses of npm dependencies                                                                                       |
+| `pnpm run secretlint`            | `secretlint "**/*"`, scans the repo for hardcoded secrets                                                                                   |
+| `pnpm run secretlint:mask`       | `secretlint --maskSecrets "**/*"`, same, secrets masked in output                                                                           |
+| `pnpm test`                      | `pnpm -r test`, fast without coverage (80% thresholds via `pnpm run test:coverage`)                                                         |
+| `pnpm run test:coverage`         | `pnpm -r test:coverage` → `apps/api/reports/coverage/` (80% thresholds)                                                                     |
+| `pnpm run test:coverage:watch`   | `pnpm -r test:coverage:watch`, watch with coverage                                                                                          |
+| `pnpm run test:watch`            | `pnpm -r test:watch`, watch mode                                                                                                            |
+| `pnpm run test:ui`               | `pnpm -r test:ui`, browser UI                                                                                                               |
+| `pnpm run osv`                   | `osv-scanner scan source -r .`, blocking (exit 1 on vuln)                                                                                   |
+| `pnpm run osv:html`              | `osv-scanner --format html --output-file reports/osv-report.html`, blocking + HTML                                                          |
+| `pnpm run osv:html:force`        | same as `osv:html` but non-blocking (`\|\| true`) for local use                                                                             |
+| `pnpm run sbom`                  | `pnpm sbom --sbom-format spdx --lockfile-only` → `reports/sbom/sbom.spdx.json` (GitHub)                                                     |
+| `pnpm run sbom:cyclonedx`        | `pnpm sbom --sbom-format cyclonedx --lockfile-only` → `reports/sbom/sbom.cyclonedx.json`                                                    |
+| `pnpm run sbom:all`              | `pnpm run sbom && pnpm run sbom:cyclonedx`                                                                                                  |
+| `pnpm run zizmor`                | `zizmor .`, GitHub Actions audit (requires `zizmor`); CI via `zizmorcore/zizmor-action@v0.6.4` → SARIF → Code scanning                      |
+| `pnpm run zizmor:sarif`          | `zizmor --format sarif . > reports/zizmor.sarif`, local SARIF preview (non-blocking)                                                        |
+| `pnpm run actionlint`            | `actionlint -color`, lints workflow files + shellcheck (blocking)                                                                           |
+| `pnpm run actionlint:docker`     | `docker run --rm -v $(pwd):/repo --workdir /repo rhysd/actionlint:1.7.12 -color`, same sans Go via Docker                                   |
+| `pnpm run codeql`                | `bash scripts/codeql-scan.sh`, runs CodeQL queries locally                                                                                  |
+| `pnpm run reuse`                 | `reuse lint`, REUSE/SPDX compliance (requires `reuse`); CI via `fsfe/reuse-action@v6` (blocking)                                            |
+| `pnpm run reuse:annotate`        | `bash scripts/reuse-annotate.sh`, adds missing SPDX headers; review `git diff` before committing                                            |
+| `pnpm run audit:signatures`      | `pnpm audit signatures`, strict Sigstore verify (exits non-zero on missing/invalid)                                                         |
+| `pnpm run audit:signatures:warn` | `pnpm audit signatures \|\| true`, non-blocking wrapper for CI (always exit 0)                                                              |
+| `pnpm run depcruise`             | `depcruise apps packages --output-type err-long`, dependency rules (blocking)                                                               |
+| `pnpm run depcruise:html`        | `depcruise apps packages --output-type err-html` → `reports/depcruiser/index.html`                                                          |
+| `pnpm run depcruise:graph`       | `depcruise apps packages --include-only '^(apps\|packages)/' --output-type dot \| dot -T svg > dependency-graph.svg` (requires Graphviz)    |
+| `pnpm run docs`                  | `rm -rf docs/api && typedoc` → `docs/api/*.md` (markdown, committed; hand-written guides live next to it in `docs/`)                        |
+| `pnpm run docs:html`             | `typedoc --options typedoc.html.json` → `reports/docs/index.html` (HTML, gitignored)                                                        |
+| `pnpm run docs:watch`            | `typedoc --watch`                                                                                                                           |
+| `pnpm run knip`                  | `knip`, dead-code analysis                                                                                                                  |
+| `pnpm run analyze`               | alias for `knip`                                                                                                                            |
+| `pnpm run commit`                | `cz`, commitizen interactive conventional-commit prompt                                                                                     |
+| `pnpm run prepare`               | `husky && pnpm --filter @vite-bastion/contracts build`, installs git hooks and builds contracts (runs on `pnpm install`)                    |
+| `pnpm run release`               | `semantic-release`                                                                                                                          |
+| `pnpm run release:dry`           | `semantic-release --dry-run`                                                                                                                |
 
 ### External tools (not in `package.json`)
 

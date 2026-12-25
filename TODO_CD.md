@@ -19,8 +19,8 @@ no CORS anywhere. Fastify is the only thing that holds database credentials;
 nothing secret ever reaches the client. The database is stateful: it deploys
 on its own, an app merge must never restart it.
 
-> Status: step 1 is done (2026-12-08) — `pnpm run check` and `pnpm test` are
-> green (3 API tests, 24 web tests).
+> Status: sections 1–5 are done (2026-12-25) — `pnpm run check` and
+> `pnpm test` are green (3 API tests, 24 web tests).
 
 ## 1. Fastify — get a server running
 
@@ -326,11 +326,13 @@ then merge to `main` and watch both images build and deploy.
 
 ## 5. Contracts — one source of truth for types
 
-- [ ] 5.1 Scaffold `packages/contracts`: `package.json` (`@vite-bastion/contracts`,
+- [x] 5.1 Scaffold `packages/contracts`: `package.json` (`@vite-bastion/contracts`,
       private, `type: module`, `build: tsc -p tsconfig.json`), a tsconfig
       extending the base, `src/index.ts`. It builds to `dist/` like any
-      workspace library — both consumers resolve the built types
-- [ ] 5.2 Wire it in:
+      workspace library — both consumers resolve the built types. The build
+      runs before lint/type-check (`prepare`, `check`, `type-check`, and an
+      explicit step in `quality.yml`) because those resolve `dist/*.d.ts`
+- [x] 5.2 Wire it in:
 
 ```bash
 pnpm --filter @vite-bastion/api add "@vite-bastion/contracts@workspace:*"
@@ -339,15 +341,22 @@ pnpm --filter @vite-bastion/web add "@vite-bastion/contracts@workspace:*"
 
       then move `Task`, `Tag`, `Priority`, `SubTask`, `Project`, `User` out of
       `apps/web/src/modules/tasks/types/task.types.ts` and delete that file
+      (each type is now `z.infer` of its zod schema, so runtime validation and
+      compile-time contract cannot drift). Notes: the api workspace dep is
+      added with 6.1's first import (knip fails on a declared-but-unused
+      dependency), and the module `types/` folder disappeared with the file,
+      so the module-structure test now requires the 6 remaining folders
 
-- [ ] 5.3 zod schemas next to the types:
+- [x] 5.3 zod schemas next to the types:
 
 ```bash
 pnpm --filter @vite-bastion/contracts add zod
 pnpm --filter @vite-bastion/api add fastify-type-provider-zod
 ```
 
-      Fastify then validates every request body against them
+      Fastify then validates every request body against them (the validator
+      compiler is wired in `buildApp()`; per-route schemas arrive with 6.3's
+      endpoints)
 
 ## 6. Tasks module — the product work
 

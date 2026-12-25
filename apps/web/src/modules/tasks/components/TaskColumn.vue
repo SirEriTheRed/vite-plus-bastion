@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus';
-import type { TaskColumn } from '../types/task.types';
+import type { TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
 defineProps<{ column: TaskColumn }>();
