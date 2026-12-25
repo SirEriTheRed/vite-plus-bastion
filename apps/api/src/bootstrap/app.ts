@@ -3,12 +3,16 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { fromNodeHeaders } from 'better-auth/node';
 import createFastify from 'fastify';
 import type { Pool } from 'pg';
+
+import { createAuth, getSession } from '../shared/infrastructure/auth.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     database: Pool;
+    auth: ReturnType<typeof createAuth>;
   }
 }
 
@@ -23,6 +27,44 @@ export function buildApp(options: { database: Pool }) {
   });
 
   fastify.get('/api/health', () => ({ status: 'ok' }));
+
+  const auth = createAuth(options.database);
+  fastify.decorate('auth', auth);
+
+  // official fastify guide: bridge fetch-style handler <-> fastify request/reply
+  fastify.route({
+    method: ['GET', 'POST'],
+    url: '/api/auth/*',
+    async handler(request, reply) {
+      const url = new URL(request.url, `http://${request.headers.host ?? 'localhost'}`);
+      const headers = fromNodeHeaders(request.headers);
+
+      const response = await auth.handler(
+        new Request(url.toString(), {
+          method: request.method,
+          headers,
+          ...(request.body ? { body: JSON.stringify(request.body) } : {}),
+        })
+      );
+
+      reply.status(response.status);
+      response.headers.forEach((value, key) => {
+        reply.header(key, value);
+      });
+      // Response.text() answers '' for body-less responses (302, 204), which
+      // Fastify sends as an empty payload — same wire result as null
+      return reply.send(await response.text());
+    },
+  });
+
+  // test route for step 4.4: proves a session cookie is required
+  fastify.get('/api/me', async (request, reply) => {
+    const session = await getSession(request);
+    if (!session) {
+      return reply.code(401).send({ error: 'unauthorized' });
+    }
+    return { user: session.user };
+  });
 
   return fastify;
 }

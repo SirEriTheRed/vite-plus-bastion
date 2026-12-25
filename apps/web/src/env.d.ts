@@ -24,7 +24,7 @@ declare module '*.vue' {
 
 // vite/client does not exist in @voidzero-dev/vite-plus-core.
 declare module '*.css' {
-  import type { CSSModule } from 'vitest/config';
+  import type { CSSModule } from 'vite-plus';
   const cssClass: CSSModule;
   export default cssClass;
 }

@@ -14,7 +14,8 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?set it in infra/db/.env}
     # 5433: the odyssey_backend project owns host 5432, shortcut: move back to 5432 when odyssey releases it
     ports: ['127.0.0.1:5433:5432']
-    volumes: [postgres-data:/var/lib/postgresql/data]
+    # postgres 18+ stores data in a major-version subdirectory, the mount must be the parent
+    volumes: [postgres-data:/var/lib/postgresql]
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s

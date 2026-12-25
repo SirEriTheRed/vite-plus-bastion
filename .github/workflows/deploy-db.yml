@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['infra/db/**']
+    paths: ['infra/db/**', 'apps/api/migrations/**']
 
 concurrency:
   group: deploy-db-${{ github.ref }}
@@ -49,4 +49,5 @@ jobs:
           ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
             "$PC_USER@$PC_HOST" \
             "cd ~/vite-plus-bastion && git pull --ff-only && \
-              docker compose -f infra/db/compose.yml up -d"
+              docker compose -f infra/db/compose.yml up -d --wait && \
+              docker compose -f infra/compose.yml run --rm api node apps/api/dist/migrate.js"

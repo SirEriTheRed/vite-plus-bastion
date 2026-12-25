@@ -9,7 +9,7 @@ import { createDatabase } from './shared/infrastructure/create-database.js';
 try {
   process.loadEnvFile();
 } catch {
-  throw new Error('.env could not be found');
+  // no .env in the container — compose passes env_file instead; DATABASE_URL below still fails loudly
 }
 
 const connectionString = process.env['DATABASE_URL'];
@@ -21,4 +21,4 @@ const database = createDatabase(connectionString);
 
 const app = buildApp({ database });
 
-await app.listen({ port: 3000 });
+await app.listen({ port: 3000, host: '0.0.0.0' });

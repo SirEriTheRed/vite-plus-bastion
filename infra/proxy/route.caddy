@@ -4,7 +4,14 @@
 # SPDX-License-Identifier: MIT
 
 # Copied to ~/edge/routes/vite-plus-bastion.caddy by deploy-web.yml.
-# The reverse_proxy target must equal the web container_name in infra/compose.yml.
+# The reverse_proxy target must equal the container_name in infra/compose.yml.
+# The api block must come first: its path prefix also matches the web block.
+handle_path /vite-plus-bastion/api/* {
+	# handle_path strips /api too — put it back, that's where the fastify routes live
+	rewrite /api{uri}
+	reverse_proxy vite-plus-bastion-api:3000
+}
+
 handle_path /vite-plus-bastion/* {
 	reverse_proxy vite-plus-bastion-web:80
 }
