@@ -170,8 +170,9 @@ docker compose -f infra/db/compose.yml up -d
 
       Migrations run here too since step 4.3: `db:migrate` executes
       `apps/api/dist/migrate.js` in the api image after the db stack is
-      healthy, and pushes touching `apps/api/migrations/**` trigger this
-      workflow.
+      healthy (`--pull always`, so the run never picks the target's stale
+      local `:latest`), and pushes touching `apps/api/migrations/**` trigger
+      this workflow.
 
 ## 3. CI/CD — ship the API on merge
 
