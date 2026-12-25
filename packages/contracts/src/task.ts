@@ -13,7 +13,7 @@ export const taskSchema = z.object({
   dueDate: z.string().optional(),
   messagesIds: z.number().array().optional(),
   subTasksIds: z.number().array().optional(),
-  attributedUsersIds: z.number().array().optional(),
+  attributedUsersIds: z.string().array().optional(),
 });
 
 export type Task = z.infer<typeof taskSchema>;
