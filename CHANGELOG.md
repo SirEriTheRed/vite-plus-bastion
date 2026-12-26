@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.10.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.9.0...v0.10.0) (2026-12-26)
+
+### Bug Fixes
+
+- **contracts:** changed contract's user id to a string to match the database (better-auth) format ([cb3f8ea](https://github.com/SirEriTheRed/vite-plus-bastion/commit/cb3f8ea7f2f1869ae78f97c697914ca81af3e79e))
+
+### Features
+
+- **tasks:** read endpoints for the six entities (6.1) ([83fbc4d](https://github.com/SirEriTheRed/vite-plus-bastion/commit/83fbc4dd0514d5d2fd5b86fafb19d3e093b39cef))
+
 # [0.9.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.8.0...v0.9.0) (2026-12-25)
 
 ### Features
