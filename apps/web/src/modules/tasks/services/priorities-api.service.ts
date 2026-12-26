@@ -6,7 +6,7 @@ import type { Tag } from '@vite-bastion/contracts';
 
 import { fetchEntityById } from './fetch-entity-by-id';
 
-const PRIORITIES_URL = `${import.meta.env.BASE_URL}prioritiesPlaceHolder.json`;
+const PRIORITIES_URL = `${import.meta.env.BASE_URL}api/priorities`;
 
 export async function fetchPriority(priorityId: number): Promise<Tag> {
   return fetchEntityById(PRIORITIES_URL, priorityId, 'priority');

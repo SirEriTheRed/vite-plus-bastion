@@ -15,6 +15,16 @@ const base = '/vite-plus-bastion/';
 /* eslint-disable import-x/no-default-export, @typescript-eslint/naming-convention */
 export default defineConfig({
   base,
+  // local dev only: in every deployed environment Caddy routes
+  // /vite-plus-bastion/api/* to the api container (infra/proxy/route.caddy)
+  server: {
+    proxy: {
+      [`${base}api`]: {
+        target: 'http://127.0.0.1:3000',
+        rewrite: (path) => path.replace(base, '/'),
+      },
+    },
+  },
   plugins: [
     vue(),
     tailwindcss(),

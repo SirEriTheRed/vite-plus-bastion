@@ -326,6 +326,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@vite-bastion/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       better-auth:
         specifier: ^1.7.31
         version: 1.7.31(pg@8.23.1)(vitest@5.1.2)(vue@3.5.47(typescript@6.0.3))

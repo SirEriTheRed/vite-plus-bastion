@@ -4,10 +4,10 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref } from 'vue';
 
-import type { User } from "@vite-bastion/contracts";
-import { fetchUser } from "./users-api.service";
+import type { User } from '@vite-bastion/contracts';
+import { fetchUser } from './users-api.service';
 
 const props = defineProps<{ userIds: string[] }>();
 

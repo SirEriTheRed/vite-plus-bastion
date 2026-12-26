@@ -8,6 +8,7 @@ import createFastify from 'fastify';
 import { validatorCompiler } from 'fastify-type-provider-zod';
 import type { Pool } from 'pg';
 
+import { addTaskRoutes } from '../modules/tasks/routes.js';
 import { createAuth, getSession } from '../shared/infrastructure/auth.js';
 
 declare module 'fastify' {
@@ -70,6 +71,8 @@ export function buildApp(options: { database: Pool }) {
     }
     return { user: session.user };
   });
+
+  addTaskRoutes(fastify);
 
   return fastify;
 }

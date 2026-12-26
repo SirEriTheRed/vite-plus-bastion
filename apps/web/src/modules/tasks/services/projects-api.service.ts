@@ -4,7 +4,7 @@
 
 import type { Project } from '@vite-bastion/contracts';
 
-const PROJECTS_URL = `${import.meta.env.BASE_URL}projectsPlaceHolder.json`;
+const PROJECTS_URL = `${import.meta.env.BASE_URL}api/projects`;
 
 export async function fetchProjectById(projectId: number): Promise<Project> {
   const response = await fetch(PROJECTS_URL);

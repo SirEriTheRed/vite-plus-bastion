@@ -4,7 +4,7 @@
 
 import type { SubTask } from '@vite-bastion/contracts';
 
-const SUB_TASKS_URL = `${import.meta.env.BASE_URL}subTasksPlaceHolder.json`;
+const SUB_TASKS_URL = `${import.meta.env.BASE_URL}api/sub-tasks`;
 
 export async function fetchSubTask(subTaskId: number): Promise<SubTask> {
   const response = await fetch(SUB_TASKS_URL);
