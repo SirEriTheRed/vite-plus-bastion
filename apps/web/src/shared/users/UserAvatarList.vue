@@ -9,10 +9,10 @@ import { computed, onMounted, ref } from 'vue';
 import type { User } from '@vite-bastion/contracts';
 import { fetchUser } from './users-api.service';
 
-const props = defineProps<{ userIds: number[] }>();
+const props = defineProps<{ userIds: string[] }>();
 
 const previewIds = computed(() => props.userIds.slice(0, 3));
-const usersById = ref<Record<number, User>>({});
+const usersById = ref<Record<string, User>>({});
 
 onMounted(() => {
   for (const userId of previewIds.value) {

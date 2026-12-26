@@ -19,8 +19,9 @@ no CORS anywhere. Fastify is the only thing that holds database credentials;
 nothing secret ever reaches the client. The database is stateful: it deploys
 on its own, an app merge must never restart it.
 
-> Status: sections 1–5 are done (2026-12-25) — `pnpm run check` and
-> `pnpm test` are green (3 API tests, 24 web tests).
+> Status: sections 1–5 are done (2026-12-25) and so is 6.1 (2026-12-26) —
+> `pnpm run check` and `pnpm test` are green (22 API tests, 5 of them skip
+> locally until migration 0002 is applied, and 24 web tests).
 
 ## 1. Fastify — get a server running
 
@@ -362,7 +363,7 @@ pnpm --filter @vite-bastion/api add fastify-type-provider-zod
 
 Front and back alternating, one slice at a time.
 
-- [ ] 6.1 Read endpoints for all six entities:
+- [x] 6.1 Read endpoints for all six entities:
 
 ```bash
 pnpm --filter @vite-bastion/api add kysely
@@ -370,6 +371,19 @@ pnpm --filter @vite-bastion/api add kysely
 
       then switch the web services from the placeholder JSON files to
       `${BASE_URL}api/...`
+
+      Done: `src/shared/infrastructure/db/` holds one file per table plus
+      `create-kysely.ts` (a `CamelCasePlugin` query builder over the pool
+      better-auth already shares) and `database.ts`;
+      `src/modules/tasks/{routes,mappers}.ts` serves the six GET endpoints
+      against the contracts; the five placeholder JSON files are deleted
+      (only `usersPlaceHolder.json` stays, until a real `/api/users` exists).
+      The web dev server proxies `${base}api` to `127.0.0.1:3000` — in every
+      deployed environment Caddy already does that.
+      `tests/tasks.test.ts` skips itself until migration 0002 is in
+      `schema_migrations`: CI runs `db:migrate` before the suite, a local
+      database that has not migrated does not run it. The mapper unit tests
+      (`tests/tasks-mappers.test.ts`) run everywhere.
 
 - [ ] 6.2 Live sync: moving tasks and columns between several users over a
       websocket

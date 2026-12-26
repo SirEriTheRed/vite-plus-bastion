@@ -6,7 +6,7 @@ import type { User } from '@vite-bastion/contracts';
 
 const USERS_URL = `${import.meta.env.BASE_URL}usersPlaceHolder.json`;
 
-export async function fetchUser(userId: number): Promise<User> {
+export async function fetchUser(userId: string): Promise<User> {
   const response = await fetch(USERS_URL);
 
   if (!response.ok) {
@@ -17,7 +17,7 @@ export async function fetchUser(userId: number): Promise<User> {
   const user = users.find((candidate) => candidate.id === userId);
 
   if (!user) {
-    throw new Error(`user not found: ${String(userId)}`);
+    throw new Error(`user not found: ${userId}`);
   }
 
   return user;
