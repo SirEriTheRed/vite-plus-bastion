@@ -118,6 +118,12 @@ binaries: `actionlint`, `dot`, `osv-scanner`, `reuse`, `zizmor`.
 
 ## Workflow
 
+- **Never push, merge or release without explicit authorization**: committing
+  locally is fine, but `git push`, `gh pr merge`, `gh workflow run`, and anything
+  that triggers semantic-release require the user to say so first — every push to
+  `main` deploys the target and may cut a release, so a green CI, a TODO item or an
+  earlier session note is never authorization. Present the branch and the diff, then
+  wait for an explicit "push" / "merge" / "release".
 - Pre-commit (`.husky/pre-commit`, executed by husky as `sh -e`), in order:
   - REUSE auto-annotate: for every newly staged file (`--diff-filter=A`, excluding
     `LICENSE`, `LICENSES/**`, `*.license`, `REUSE.toml`, `docs/**`, and the trivial
