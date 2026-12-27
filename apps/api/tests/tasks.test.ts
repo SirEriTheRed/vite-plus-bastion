@@ -16,14 +16,14 @@ try {
 
 const databaseUrl = process.env['DATABASE_URL'];
 
-// 0002 is not applied everywhere this suite runs: a dev database that has
+// 0003 is not applied everywhere this suite runs: a dev database that has
 // not migrated yet simply skips these tests. CI runs db:migrate before the
 // suite, which is where the migration normally executes.
 async function hasTasksMigration(url: string): Promise<boolean> {
   const pool = createDatabase(url);
   try {
     const result = await pool.query(
-      "select 1 from schema_migrations where filename = '0002_tasks.sql'"
+      "select 1 from schema_migrations where filename = '0003_realtime.sql'"
     );
     return result.rows.length > 0;
   } catch {
@@ -75,8 +75,16 @@ async function createTasksFixture(app: FastifyInstance): Promise<TasksFixture> {
 
   const task = getSingleRow(
     await app.database.query<{ id: number }>(
-      'insert into "tasks" ("column_id", "priority_id", "title", "description", "due_date", "tags_ids", "attributed_users_ids") values ($1, 1, $2, $3, $4, $5, $6) returning "id"',
-      [column.id, 'e2e-task', 'written by the e2e test', '2026-12-08', '{2}', '{"user-1","user-2"}']
+      'insert into "tasks" ("column_id", "priority_id", "title", "description", "due_date", "tags_ids", "attributed_users_ids", "position") values ($1, 1, $2, $3, $4, $5, $6, $7) returning "id"',
+      [
+        column.id,
+        'e2e-task',
+        'written by the e2e test',
+        '2026-12-08',
+        '{2}',
+        '{"user-1","user-2"}',
+        '000001000000000',
+      ]
     )
   );
 

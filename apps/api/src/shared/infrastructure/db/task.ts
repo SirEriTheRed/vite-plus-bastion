@@ -14,5 +14,5 @@ export interface TaskTable {
   dueDate: Date | null;
   tagsIds: number[];
   attributedUsersIds: string[];
-  position: number;
+  position: string;
 }

@@ -21,7 +21,7 @@ function createTaskRow(overrides: Partial<TaskRow> = {}): TaskRow {
     dueDate: null,
     tagsIds: [1, 2],
     attributedUsersIds: ['user-1'],
-    position: 0,
+    position: '000001000000000',
     ...overrides,
   };
 }
