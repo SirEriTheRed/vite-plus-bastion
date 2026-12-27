@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.13.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.12.0...v0.13.0) (2026-12-27)
+
+### Features
+
+- **realtime:** board sync composable for the web client ([424e861](https://github.com/SirEriTheRed/vite-plus-bastion/commit/424e861ff85a568573d20508a9ef18a64ec67328))
+
 # [0.12.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.11.0...v0.12.0) (2026-12-27)
 
 ### Features
