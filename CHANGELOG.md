@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.12.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.11.0...v0.12.0) (2026-12-27)
+
+### Features
+
+- **realtime:** websocket transport for board changes ([26d8e53](https://github.com/SirEriTheRed/vite-plus-bastion/commit/26d8e5309f2dc57c7d6069f3b7fcb83d20ed8423))
+
 # [0.11.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.10.0...v0.11.0) (2026-12-27)
 
 ### Features
