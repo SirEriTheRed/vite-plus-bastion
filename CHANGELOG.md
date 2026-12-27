@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.11.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.10.0...v0.11.0) (2026-12-27)
+
+### Features
+
+- **realtime:** board notify triggers and string task positions ([33ead46](https://github.com/SirEriTheRed/vite-plus-bastion/commit/33ead46282f14f9e582503b749a3a894b9f5ed56))
+
 # [0.10.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.9.0...v0.10.0) (2026-12-26)
 
 ### Bug Fixes
