@@ -4,17 +4,18 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 
 import TaskColumn from '../components/TaskColumn.vue';
+import { useBoardSync } from '../composables/use-board-sync';
 import { fetchProjectById } from '../services/projects-api.service';
 import type { TaskColumn as TaskColumnData } from '@vite-bastion/contracts';
 
 const DEFAULT_PROJECT_ID = 1;
 const columns = ref<TaskColumnData[]>([]);
 
-onMounted(() => {
+function fetchBoard(): void {
   fetchProjectById(DEFAULT_PROJECT_ID)
     .then((project) => {
       columns.value = project.columns;
@@ -22,6 +23,19 @@ onMounted(() => {
     .catch(() => {
       // placeholder data may be missing; the board stays empty
     });
+}
+
+let boardSync: { close: () => void } | undefined;
+
+onMounted(() => {
+  fetchBoard();
+  // every (re)connect refetches the whole board: notifications sent while the
+  // socket was down were not queued, the refetch is what closes the gap
+  boardSync = useBoardSync({ projectId: DEFAULT_PROJECT_ID, onReconnect: fetchBoard });
+});
+
+onUnmounted(() => {
+  boardSync?.close();
 });
 </script>
 
