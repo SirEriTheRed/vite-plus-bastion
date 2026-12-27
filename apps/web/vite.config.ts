@@ -22,6 +22,8 @@ export default defineConfig({
       [`${base}api`]: {
         target: 'http://127.0.0.1:3000',
         rewrite: (path) => path.replace(base, '/'),
+        // relay the /api/ws upgrade; without it the dev proxy hangs the handshake
+        ws: true,
       },
     },
   },
