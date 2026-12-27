@@ -52,7 +52,7 @@ Defined in: [apps/api/src/shared/infrastructure/db/task.ts:9](https://github.com
 
 ### position
 
-> **position**: `number`
+> **position**: `string`
 
 Defined in: [apps/api/src/shared/infrastructure/db/task.ts:17](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/shared/infrastructure/db/task.ts#L17)
 

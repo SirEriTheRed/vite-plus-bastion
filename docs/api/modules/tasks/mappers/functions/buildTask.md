@@ -36,7 +36,7 @@ Defined in: [apps/api/src/modules/tasks/mappers.ts:17](https://github.com/SirEri
 
 #### position
 
-`number`
+`string`
 
 #### priorityId
 
