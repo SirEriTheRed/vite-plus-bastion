@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { FastifyInstance } from 'fastify';
+import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildApp } from '../src/bootstrap/app.js';
@@ -168,6 +169,115 @@ describe.skipIf(databaseUrl === undefined)('board websocket', () => {
 
     listener.stop();
     await unreachableDatabase.end();
+    await fixture.close();
+  });
+
+  it('terminates sockets that miss two heartbeats and cleans the room up', async () => {
+    expect.hasAssertions();
+
+    const fixture = await createRealtimeFixture();
+    // fake before opening: the heartbeat interval must live on the fake clock
+    vi.useFakeTimers();
+    const firstSocket = await fixture.app.injectWS('/api/ws?project=900003');
+    const secondSocket = await fixture.app.injectWS('/api/ws?project=900003');
+    const closes = Promise.all(
+      [firstSocket, secondSocket].map(
+        (socket) =>
+          new Promise<number>((resolve) => {
+            socket.on('close', (code: number) => {
+              resolve(code);
+            });
+          })
+      )
+    );
+
+    // no await between the two ticks: the pong cannot land, so the second
+    // tick sees isAlive false and terminates; first socket leaves a
+    // one-member room, second one empties it
+    vi.advanceTimersByTime(30_000);
+    vi.advanceTimersByTime(30_000);
+    vi.useRealTimers();
+
+    const closeCodes = await closes;
+
+    expect(closeCodes).toHaveLength(2);
+
+    await fixture.close();
+  });
+
+  it('drops a connection that only arrives after stop', async () => {
+    expect.hasAssertions();
+
+    const fixture = await createRealtimeFixture();
+
+    let resolveConnect: ((value: unknown) => void) | undefined;
+    const lateClient = {
+      query: vi.fn<() => Promise<void>>(),
+      release: vi.fn<(destroy?: boolean) => void>(),
+    };
+    const lateDatabase = {
+      connect: vi.fn<() => Promise<unknown>>(
+        () =>
+          new Promise((resolve) => {
+            resolveConnect = resolve;
+          })
+      ),
+    } as unknown as Pool;
+    const lateListener = createBoardListener(lateDatabase, fixture.app.log);
+    lateListener.stop();
+    resolveConnect?.(lateClient);
+    await lateListener.ready;
+
+    expect(lateClient.release).toHaveBeenCalledWith(true);
+    expect(lateClient.query).not.toHaveBeenCalled();
+
+    let rejectConnect: ((error: Error) => void) | undefined;
+    const deadDatabase = {
+      connect: vi.fn<() => Promise<unknown>>(
+        () =>
+          new Promise((resolve, reject) => {
+            rejectConnect = reject;
+          })
+      ),
+    } as unknown as Pool;
+    const deadListener = createBoardListener(deadDatabase, fixture.app.log);
+    deadListener.stop();
+    rejectConnect?.(new Error('refused'));
+
+    await expect(deadListener.ready).resolves.toBeUndefined();
+
+    await fixture.close();
+  });
+
+  it('detaches a broken connection without releasing it twice', async () => {
+    expect.hasAssertions();
+
+    const fixture = await createRealtimeFixture();
+    const handlers = new Map<string, (...args: unknown[]) => void>();
+    const client = {
+      on: vi.fn<(event: string, handler: (...args: unknown[]) => void) => void>(
+        (event, handler) => {
+          handlers.set(event, handler);
+        }
+      ),
+      off: vi.fn<() => void>(),
+      query: vi.fn<() => Promise<unknown>>().mockRejectedValue(new Error('LISTEN failed')),
+      release: vi.fn<(destroy?: boolean) => void>(),
+    };
+    const database = {
+      connect: vi.fn<() => Promise<unknown>>().mockResolvedValue(client),
+    } as unknown as Pool;
+    const listener = createBoardListener(database, fixture.app.log);
+
+    await listener.ready;
+
+    expect(client.release).toHaveBeenCalledWith(true);
+
+    handlers.get('error')?.(new Error('connection reset'));
+
+    expect(client.release).toHaveBeenCalledTimes(1);
+
+    listener.stop();
     await fixture.close();
   });
 });
