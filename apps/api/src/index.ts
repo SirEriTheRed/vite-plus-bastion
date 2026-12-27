@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT
 
 import { buildApp } from './bootstrap/app.js';
+import { createBoardListener } from './modules/realtime/board-listener.js';
 import { createDatabase } from './shared/infrastructure/create-database.js';
 
 try {
@@ -20,5 +21,7 @@ if (!connectionString) {
 const database = createDatabase(connectionString);
 
 const app = buildApp({ database });
+
+createBoardListener(database, app.log);
 
 await app.listen({ port: 3000, host: '0.0.0.0' });

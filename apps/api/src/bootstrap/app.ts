@@ -3,11 +3,13 @@
 //
 // SPDX-License-Identifier: MIT
 
+import websocket from '@fastify/websocket';
 import { fromNodeHeaders } from 'better-auth/node';
 import createFastify from 'fastify';
 import { validatorCompiler } from 'fastify-type-provider-zod';
 import type { Pool } from 'pg';
 
+import { addRealtimeRoutes } from '../modules/realtime/routes.js';
 import { addTaskRoutes } from '../modules/tasks/routes.js';
 import { createAuth, getSession } from '../shared/infrastructure/auth.js';
 
@@ -26,6 +28,9 @@ export function buildApp(options: { database: Pool }) {
   // request bodies declared with a zod schema from @vite-bastion/contracts
   // are validated by Fastify before the handler runs (step 5.3)
   fastify.setValidatorCompiler(validatorCompiler);
+
+  // must be registered before any websocket route is added
+  fastify.register(websocket);
 
   fastify.decorate('database', options.database);
   fastify.addHook('onClose', async () => {
@@ -73,6 +78,9 @@ export function buildApp(options: { database: Pool }) {
   });
 
   addTaskRoutes(fastify);
+  // in a register() so it runs after the websocket plugin has installed its
+  // onRoute hook — a direct .get() at this point would miss the upgrade wrap
+  fastify.register(addRealtimeRoutes);
 
   return fastify;
 }
