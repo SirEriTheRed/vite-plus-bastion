@@ -4,12 +4,22 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 
 import TaskColumn from '../components/TaskColumn.vue';
 import { useBoardSync } from '../composables/use-board-sync';
+import type { BoardChangeEvent } from '../composables/use-board-sync';
+import {
+  applyTaskMove,
+  findMovedColumn,
+  findMovedTask,
+  snapshotBoard,
+} from '../services/board-state';
+import type { BoardSnapshot } from '../services/board-state';
+import { updateProjectColumnPosition } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
+import { updateTaskPosition } from '../services/tasks-api.service';
 import type { TaskColumn as TaskColumnData } from '@vite-bastion/contracts';
 
 const DEFAULT_PROJECT_ID = 1;
@@ -25,13 +35,99 @@ function fetchBoard(): void {
     });
 }
 
-let boardSync: { close: () => void } | undefined;
+interface BoardSync {
+  close: () => void;
+  rememberEvent: (eventId: string) => void;
+}
+
+let boardSync: BoardSync | undefined;
+// The board as it stood when a drag started: the diff against the post-drag
+// board is what tells us which single item the user relocated.
+let taskSnapshot: BoardSnapshot | undefined;
+let columnSnapshot: BoardSnapshot | undefined;
+
+function handleRemoteChange(change: BoardChangeEvent): void {
+  if (change.entity === 'tasks' && change.op === 'update') {
+    const to = change.to;
+    if (to && typeof to.columnId === 'number' && typeof to.position === 'string') {
+      columns.value = applyTaskMove(columns.value, {
+        id: change.id,
+        columnId: to.columnId,
+        position: to.position,
+      });
+    }
+    return;
+  }
+  if (change.entity === 'project_columns' && change.op === 'update') {
+    // one column drag renumbers every shifted column under a single event id,
+    // so the lone payload that survives the dedupe cannot rebuild the order
+    fetchBoard();
+  }
+}
+
+function handleTaskDragStart(): void {
+  taskSnapshot = snapshotBoard(columns.value);
+}
+
+async function handleTaskDragEnd(): Promise<void> {
+  await nextTick();
+  const before = taskSnapshot;
+  taskSnapshot = undefined;
+  if (!before) {
+    return;
+  }
+  const move = findMovedTask(before, snapshotBoard(columns.value));
+  if (!move) {
+    return;
+  }
+  const eventId = crypto.randomUUID();
+  // remembered before the request: the echo can beat the response
+  boardSync?.rememberEvent(eventId);
+  updateTaskPosition(move.taskId, {
+    columnId: move.columnId,
+    afterId: move.afterId,
+    eventId,
+  }).catch(() => {
+    // the server refused the move: its state wins over the local drag
+    fetchBoard();
+  });
+}
+
+function handleColumnDragStart(): void {
+  columnSnapshot = snapshotBoard(columns.value);
+}
+
+async function handleColumnDragEnd(): Promise<void> {
+  await nextTick();
+  const before = columnSnapshot;
+  columnSnapshot = undefined;
+  if (!before) {
+    return;
+  }
+  const move = findMovedColumn(before, snapshotBoard(columns.value));
+  if (!move) {
+    return;
+  }
+  const eventId = crypto.randomUUID();
+  boardSync?.rememberEvent(eventId);
+  updateProjectColumnPosition(move.columnId, {
+    projectId: DEFAULT_PROJECT_ID,
+    afterId: move.afterId,
+    eventId,
+  }).catch(() => {
+    fetchBoard();
+  });
+}
 
 onMounted(() => {
   fetchBoard();
   // every (re)connect refetches the whole board: notifications sent while the
   // socket was down were not queued, the refetch is what closes the gap
-  boardSync = useBoardSync({ projectId: DEFAULT_PROJECT_ID, onReconnect: fetchBoard });
+  boardSync = useBoardSync({
+    projectId: DEFAULT_PROJECT_ID,
+    onReconnect: fetchBoard,
+    onEvent: handleRemoteChange,
+  });
 });
 
 onUnmounted(() => {
@@ -49,8 +145,16 @@ onUnmounted(() => {
     ghostClass="ghost"
     easing="ease-in-out"
     tag="div"
+    @start="handleColumnDragStart"
+    @end="handleColumnDragEnd"
   >
-    <TaskColumn v-for="column in columns" :key="column.title" :column="column" />
+    <TaskColumn
+      v-for="column in columns"
+      :key="column.id"
+      :column="column"
+      @drag-start="handleTaskDragStart"
+      @drag-end="handleTaskDragEnd"
+    />
   </VueDraggable>
 </template>
 

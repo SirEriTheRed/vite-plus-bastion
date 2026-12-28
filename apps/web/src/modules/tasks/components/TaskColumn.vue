@@ -9,6 +9,7 @@ import type { TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
 defineProps<{ column: TaskColumn }>();
+const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
 </script>
 
 <template>
@@ -52,6 +53,8 @@ defineProps<{ column: TaskColumn }>();
       fallback-class="is-dragged"
       ghostClass="ghost"
       easing="ease-in-out"
+      @start="emit('drag-start')"
+      @end="emit('drag-end')"
     >
       <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
     </VueDraggable>

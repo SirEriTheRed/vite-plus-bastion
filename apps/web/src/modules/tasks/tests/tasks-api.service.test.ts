@@ -23,7 +23,9 @@ describe(fetchTasks, () => {
   it('returns the parsed tasks on success', async () => {
     expect.hasAssertions();
 
-    const sampleTasks = [{ id: 1, title: 'Hello', description: 'World', priorityId: 1 }];
+    const sampleTasks = [
+      { id: 1, title: 'Hello', description: 'World', priorityId: 1, position: '000001000000000' },
+    ];
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(true, sampleTasks)));
 
     await expect(fetchTasks()).resolves.toStrictEqual(sampleTasks);

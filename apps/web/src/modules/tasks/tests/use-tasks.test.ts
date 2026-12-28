@@ -22,7 +22,9 @@ describe(useTasks, () => {
   it('loads tasks through the store', async () => {
     expect.hasAssertions();
 
-    const sampleTasks = [{ id: 1, title: 'Hello', description: 'World', priorityId: 1 }];
+    const sampleTasks = [
+      { id: 1, title: 'Hello', description: 'World', priorityId: 1, position: '000001000000000' },
+    ];
     vi.mocked(fetchTasks).mockResolvedValue(sampleTasks);
 
     const { tasks, isLoading, getTasks } = useTasks();

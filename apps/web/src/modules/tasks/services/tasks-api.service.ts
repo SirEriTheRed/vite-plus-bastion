@@ -15,3 +15,24 @@ export async function fetchTasks(): Promise<Task[]> {
 
   return (await response.json()) as Task[];
 }
+
+export interface TaskMoveBody {
+  columnId: number;
+  afterId: number | null;
+  eventId: string;
+}
+
+export async function updateTaskPosition(taskId: number, body: TaskMoveBody): Promise<Task> {
+  const response = await fetch(`${TASKS_URL}/${String(taskId)}`, {
+    method: 'PATCH',
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- HTTP header names are not camelCase
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to update task: ${String(response.status)}`);
+  }
+
+  return (await response.json()) as Task;
+}
