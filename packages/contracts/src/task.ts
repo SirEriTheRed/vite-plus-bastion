@@ -9,6 +9,7 @@ export const taskSchema = z.object({
   title: z.string(),
   priorityId: z.number(),
   description: z.string(),
+  position: z.string(),
   tagsIds: z.number().array().optional(),
   dueDate: z.string().optional(),
   messagesIds: z.number().array().optional(),

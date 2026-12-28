@@ -35,6 +35,7 @@ describe(buildTask, () => {
       title: 'Buy groceries',
       priorityId: 2,
       description: 'Milk, eggs, bread and vegetables',
+      position: '000001000000000',
       tagsIds: [1, 2],
       attributedUsersIds: ['user-1'],
       subTasksIds: [4, 5],

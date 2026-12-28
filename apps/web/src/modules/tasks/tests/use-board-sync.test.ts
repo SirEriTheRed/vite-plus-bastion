@@ -94,6 +94,10 @@ describe(useBoardSync, () => {
       buildBoardEvent({ id: '5' as unknown as number }),
       buildBoardEvent({ entity: 42 as unknown as string }),
       buildBoardEvent({ op: 'move' as unknown as 'update' }),
+      buildBoardEvent({ to: 'oops' as unknown as NonNullable<BoardChangeEvent['to']> }),
+      buildBoardEvent({
+        to: { position: {} } as unknown as NonNullable<BoardChangeEvent['to']>,
+      }),
     ];
     for (const payload of invalidPayloads) {
       socket.dispatch('message', { data: payload });
@@ -124,6 +128,21 @@ describe(useBoardSync, () => {
       2,
       expect.objectContaining({ event: 'evt-2', op: 'insert' })
     );
+
+    sync.close();
+    vi.unstubAllGlobals();
+  });
+
+  it('drops the echo of an event the sender already remembered', () => {
+    expect.hasAssertions();
+
+    const onEvent = vi.fn<(change: BoardChangeEvent) => void>();
+    const sync = createSync(() => undefined, onEvent);
+
+    sync.rememberEvent('evt-local');
+    getLatestSocket().dispatch('message', { data: buildBoardEvent({ event: 'evt-local' }) });
+
+    expect(onEvent).not.toHaveBeenCalled();
 
     sync.close();
     vi.unstubAllGlobals();
