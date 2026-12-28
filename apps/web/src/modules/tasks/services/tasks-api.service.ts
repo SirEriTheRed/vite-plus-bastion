@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { Task } from '@vite-bastion/contracts';
+import type { Task, TaskCreate } from '@vite-bastion/contracts';
 
 const TASKS_URL = `${import.meta.env.BASE_URL}api/tasks`;
 
@@ -20,6 +20,21 @@ export interface TaskMoveBody {
   columnId: number;
   afterId: number | null;
   eventId: string;
+}
+
+export async function createTask(body: TaskCreate): Promise<Task> {
+  const response = await fetch(TASKS_URL, {
+    method: 'POST',
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- HTTP header names are not camelCase
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to create task: ${String(response.status)}`);
+  }
+
+  return (await response.json()) as Task;
 }
 
 export async function updateTaskPosition(taskId: number, body: TaskMoveBody): Promise<Task> {

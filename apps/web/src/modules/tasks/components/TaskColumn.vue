@@ -9,7 +9,7 @@ import type { TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
 defineProps<{ column: TaskColumn }>();
-const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
+const emit = defineEmits<{ 'drag-start': []; 'drag-end': []; 'add-task': [] }>();
 </script>
 
 <template>
@@ -58,8 +58,10 @@ const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
     >
       <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
     </VueDraggable>
-    <div
+    <button
       class="mt-2 flex w-full flex-row items-center justify-center border-t-2 border-border pt-4 font-bold text-muted"
+      type="button"
+      @click="emit('add-task')"
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
         <path d="M0 0h24v24H0z" fill="none" />
@@ -69,7 +71,7 @@ const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
         />
       </svg>
       Add a new card
-    </div>
+    </button>
   </section>
 </template>
 
