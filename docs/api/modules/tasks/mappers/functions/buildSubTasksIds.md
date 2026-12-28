@@ -8,7 +8,7 @@
 
 > **buildSubTasksIds**(`rows`): `Map`\<`number`, `number`[]\>
 
-Defined in: [apps/api/src/modules/tasks/mappers.ts:38](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/mappers.ts#L38)
+Defined in: [apps/api/src/modules/tasks/mappers.ts:39](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/mappers.ts#L39)
 
 ## Parameters
 

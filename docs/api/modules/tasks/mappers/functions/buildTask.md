@@ -78,6 +78,10 @@ Defined in: [apps/api/src/modules/tasks/mappers.ts:17](https://github.com/SirEri
 
 > `optional` **messagesIds?**: `number`[]
 
+### position
+
+> **position**: `string`
+
 ### priorityId
 
 > **priorityId**: `number`
