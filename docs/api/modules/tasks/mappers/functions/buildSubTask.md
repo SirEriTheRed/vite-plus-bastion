@@ -8,7 +8,7 @@
 
 > **buildSubTask**(`row`): `object`
 
-Defined in: [apps/api/src/modules/tasks/mappers.ts:30](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/mappers.ts#L30)
+Defined in: [apps/api/src/modules/tasks/mappers.ts:31](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/mappers.ts#L31)
 
 ## Parameters
 

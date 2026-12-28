@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.14.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.13.0...v0.14.0) (2026-12-28)
+
+### Features
+
+- **realtime:** drag-and-drop moves with live socket updates ([47d55ec](https://github.com/SirEriTheRed/vite-plus-bastion/commit/47d55ec66b1d7cd777047301148f3ff7514cc0b8))
+
 # [0.13.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 ### Features
