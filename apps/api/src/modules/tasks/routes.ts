@@ -3,7 +3,8 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { Project, Task, TaskColumn } from '@vite-bastion/contracts';
+import { taskCreateSchema, taskUpdateSchema } from '@vite-bastion/contracts';
+import type { Project, Task, TaskColumn, TaskCreate, TaskUpdate } from '@vite-bastion/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Kysely, Selectable } from 'kysely';
 import { sql } from 'kysely';
@@ -164,6 +165,106 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
       tasks: tasksByColumn.get(column.id) ?? [],
     }));
   });
+
+  // 6.3 creation: the trigger broadcasts an `insert` carrying the new row in
+  // `to`, so every connected client adds the card. The creator remembers the
+  // eventId before the request and never applies its own insert.
+  fastify.post(
+    '/api/tasks',
+    {
+      schema: {
+        body: taskCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskCreate;
+      const column = await database
+        .selectFrom('projectColumns')
+        .select('id')
+        .where('id', '=', body.columnId)
+        .executeTakeFirst();
+      if (!column) {
+        return reply.code(404).send({ error: 'column not found' });
+      }
+      const last = await database
+        .selectFrom('tasks')
+        .select('position')
+        .where('columnId', '=', body.columnId)
+        .orderBy('position', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+      const position = keyBetween(last?.position ?? null, null);
+
+      const inserted = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .insertInto('tasks')
+          .values({
+            columnId: body.columnId,
+            priorityId: body.priorityId,
+            title: body.title,
+            description: body.description,
+            dueDate: body.dueDate ? new Date(`${body.dueDate}T00:00:00`) : null,
+            tagsIds: body.tagsIds ?? [],
+            attributedUsersIds: body.attributedUsersIds ?? [],
+            position,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      return reply.code(201).send(buildTask(inserted, []));
+    }
+  );
+
+  // 6.3 content edit (title/description/priority/date/tags/users): unlike
+  // the move endpoint this touches no position, the trigger's `update` still
+  // carries the whole row in `to` so remote clients refresh the card.
+  fastify.patch(
+    '/api/tasks/:id/content',
+    {
+      schema: {
+        body: taskUpdateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskUpdate;
+      const parameters = request.params as { id?: string };
+      const taskId = Number(parameters.id);
+      if (!Number.isInteger(taskId)) {
+        return reply.code(400).send({ error: 'task id must be an integer' });
+      }
+      const task = await database
+        .selectFrom('tasks')
+        .select('id')
+        .where('id', '=', taskId)
+        .executeTakeFirst();
+      if (!task) {
+        return reply.code(404).send({ error: 'task not found' });
+      }
+      const updated = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .updateTable('tasks')
+          .set({
+            title: body.title,
+            description: body.description,
+            priorityId: body.priorityId,
+            dueDate: body.dueDate ? new Date(`${body.dueDate}T00:00:00`) : null,
+            tagsIds: body.tagsIds ?? [],
+            attributedUsersIds: body.attributedUsersIds ?? [],
+          })
+          .where('id', '=', taskId)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      const subTasksIdsByTask = await findSubTasksIds(database, [taskId]);
+      return buildTask(updated, subTasksIdsByTask.get(taskId) ?? []);
+    }
+  );
 
   // 6.2 move endpoints. The client says where the item landed (the neighbor
   // that now sits above it) and supplies its own eventId: the id is written
