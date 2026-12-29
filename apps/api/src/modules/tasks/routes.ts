@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  tagCreateSchema,
+  tagUpdateSchema,
   taskColumnCreateSchema,
   taskColumnRenameSchema,
   taskCreateSchema,
@@ -11,6 +13,8 @@ import {
 } from '@vite-bastion/contracts';
 import type {
   Project,
+  TagCreate,
+  TagUpdate,
   Task,
   TaskColumn,
   TaskColumnCreate,
@@ -426,6 +430,115 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
     await database.transaction().execute(async (transition) => {
       await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transition);
       await transition.deleteFrom('projectColumns').where('id', '=', columnId).execute();
+    });
+    return reply.code(204).send();
+  });
+
+  // 6.3 tag creation. Labels must stay unique (the web's editor keys its
+  // chips on the label, and migration 0004 backs that with an index), so a
+  // clash answers 409 instead of inserting a second row with the same name.
+  fastify.post(
+    '/api/tags',
+    {
+      schema: {
+        body: tagCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TagCreate;
+      const existing = await database
+        .selectFrom('tags')
+        .select('id')
+        .where('label', '=', body.label)
+        .executeTakeFirst();
+      if (existing) {
+        return reply.code(409).send({ error: 'label already used' });
+      }
+      const inserted = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .insertInto('tags')
+          .values({ label: body.label, color: body.color })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      return reply.code(201).send(inserted);
+    }
+  );
+
+  // 6.3 tag rename/recolor: same eventId plumbing as the other writes.
+  fastify.patch(
+    '/api/tags/:id/content',
+    {
+      schema: {
+        body: tagUpdateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TagUpdate;
+      const parameters = request.params as { id?: string };
+      const tagId = Number(parameters.id);
+      if (!Number.isInteger(tagId)) {
+        return reply.code(400).send({ error: 'tag id must be an integer' });
+      }
+      const tag = await database
+        .selectFrom('tags')
+        .select('id')
+        .where('id', '=', tagId)
+        .executeTakeFirst();
+      if (!tag) {
+        return reply.code(404).send({ error: 'tag not found' });
+      }
+      const clash = await database
+        .selectFrom('tags')
+        .select('id')
+        .where('label', '=', body.label)
+        .where('id', '!=', tagId)
+        .executeTakeFirst();
+      if (clash) {
+        return reply.code(409).send({ error: 'label already used' });
+      }
+      return database.transaction().execute(async (transition) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(transition);
+        return transition
+          .updateTable('tags')
+          .set({ label: body.label, color: body.color })
+          .where('id', '=', tagId)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+    }
+  );
+
+  // 6.3 tag deletion. The tag goes first so its broadcast wins the event-id
+  // dedupe, then its id is stripped from the tasks that used it: that rewrite
+  // fires the tasks trigger, so the cards hear about it under the same event.
+  fastify.delete('/api/tags/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const tagId = Number(parameters.id);
+    if (!Number.isInteger(tagId)) {
+      return reply.code(400).send({ error: 'tag id must be an integer' });
+    }
+    const query = request.query as Record<string, string | undefined>;
+    const eventId = query['event'];
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply.code(400).send({ error: 'event query parameter is required' });
+    }
+    const tag = await database
+      .selectFrom('tags')
+      .select('id')
+      .where('id', '=', tagId)
+      .executeTakeFirst();
+    if (!tag) {
+      return reply.code(404).send({ error: 'tag not found' });
+    }
+    await database.transaction().execute(async (transition) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transition);
+      await transition.deleteFrom('tags').where('id', '=', tagId).execute();
+      await sql`update "tasks" set "tags_ids" = array_remove("tags_ids", ${tagId}::int)
+                where "tags_ids" @> array[${tagId}::int]`.execute(transition);
     });
     return reply.code(204).send();
   });

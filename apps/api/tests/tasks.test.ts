@@ -19,15 +19,15 @@ try {
 
 const databaseUrl = process.env['DATABASE_URL'];
 
-// 0003 is not applied everywhere this suite runs: a dev database that has
-// not migrated yet simply skips these tests. CI runs db:migrate before the
-// suite, which is where the migration normally executes.
-async function hasTasksMigration(url: string): Promise<boolean> {
+// Realtime tests need the trigger their migration creates: a dev database
+// that has not migrated yet simply skips them. CI runs db:migrate before the
+// suite, which is where the migrations normally execute.
+async function hasMigration(url: string, filename: string): Promise<boolean> {
   const pool = createDatabase(url);
   try {
-    const result = await pool.query(
-      "select 1 from schema_migrations where filename = '0003_realtime.sql'"
-    );
+    const result = await pool.query('select 1 from schema_migrations where filename = $1', [
+      filename,
+    ]);
     return result.rows.length > 0;
   } catch {
     return false;
@@ -36,7 +36,10 @@ async function hasTasksMigration(url: string): Promise<boolean> {
   }
 }
 
-const isTasksSchemaReady = databaseUrl !== undefined && (await hasTasksMigration(databaseUrl));
+const isTasksSchemaReady =
+  databaseUrl !== undefined && (await hasMigration(databaseUrl, '0003_realtime.sql'));
+const isTagsSchemaReady =
+  databaseUrl !== undefined && (await hasMigration(databaseUrl, '0004_tags.sql'));
 const isDemoBoardSeeded = databaseUrl !== undefined && (await hasDemoBoard(databaseUrl));
 
 // a database carrying the demo seed (local dev) skips the empty-board test;
@@ -951,6 +954,261 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
       expect(tasks.json()).toStrictEqual([]);
     } finally {
       listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+});
+
+describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
+  it('creates a tag and broadcasts the insert', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    let createdTagId: number | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/tags',
+        payload: { label: 'e2e-tag', color: '#2563eb', eventId },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({ label: 'e2e-tag', color: '#2563eb' });
+
+      createdTagId = response.json<{ id: number }>().id;
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      // tags belong to no project: the payload carries a null one
+      expect(message).toMatchObject({
+        op: 'insert',
+        entity: 'tags',
+        project: null,
+        event: eventId,
+      });
+
+      const invalid = await Promise.all([
+        app.inject({
+          method: 'POST',
+          url: '/api/tags',
+          payload: { label: '', color: '#2563eb', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/tags',
+          payload: { label: 'e2e-other', color: 'blue', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/tags',
+          payload: { label: 'e2e-tag', color: '#dc2626', eventId: 'e2' },
+        }),
+      ]);
+
+      expect(invalid.map((response) => response.statusCode)).toStrictEqual([400, 400, 409]);
+    } finally {
+      listener?.stop();
+      if (createdTagId !== undefined) {
+        await app.database.query('delete from "tags" where "id" = $1', [createdTagId]);
+      }
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('renames a tag and broadcasts the update', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    const createdTagIds: number[] = [];
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/tags',
+        payload: { label: 'e2e-rename', color: '#16a34a', eventId: randomUUID() },
+      });
+      const clash = await app.inject({
+        method: 'POST',
+        url: '/api/tags',
+        payload: { label: 'e2e-clash', color: '#0891b2', eventId: randomUUID() },
+      });
+      const tagId = created.json<{ id: number }>().id;
+      createdTagIds.push(tagId, clash.json<{ id: number }>().id);
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/tags/${String(tagId)}/content`,
+        payload: { label: 'e2e-renamed', color: '#9333ea', eventId },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: tagId, label: 'e2e-renamed' });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'update',
+        entity: 'tags',
+        id: tagId,
+        project: null,
+        event: eventId,
+      });
+
+      const invalid = await Promise.all([
+        app.inject({
+          method: 'PATCH',
+          url: '/api/tags/abc/content',
+          payload: { label: 'x', color: '#000000', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/api/tags/99999999/content',
+          payload: { label: 'x', color: '#000000', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/tags/${String(tagId)}/content`,
+          payload: { label: '', color: '#000000', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/tags/${String(tagId)}/content`,
+          payload: { label: 'e2e-clash', color: '#000000', eventId: 'e' },
+        }),
+      ]);
+
+      expect(invalid.map((response) => response.statusCode)).toStrictEqual([400, 404, 400, 409]);
+    } finally {
+      listener?.stop();
+      if (createdTagIds.length > 0) {
+        await app.database.query('delete from "tags" where "id" = any($1::int[])', [createdTagIds]);
+      }
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('deletes a tag, strips it from tasks and broadcasts the removal', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    let createdTagId: number | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/tags',
+        payload: { label: 'e2e-doomed', color: '#dc2626', eventId: randomUUID() },
+      });
+
+      expect(created.statusCode).toBe(201);
+
+      createdTagId = created.json<{ id: number }>().id;
+      // the fixture task wears the tag so the delete has something to strip
+      await app.database.query('update "tasks" set "tags_ids" = array[$1::int] where "id" = $2', [
+        createdTagId,
+        fixture.taskId,
+      ]);
+
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/api/tags/${String(createdTagId)}?event=${eventId}`,
+      });
+      const missing = await app.inject({
+        method: 'DELETE',
+        url: `/api/tags/${String(createdTagId)}?event=${eventId}`,
+      });
+      const invalid = await app.inject({ method: 'DELETE', url: '/api/tags/abc?event=x' });
+      const noEvent = await app.inject({
+        method: 'DELETE',
+        url: `/api/tags/${String(createdTagId)}`,
+      });
+
+      expect([
+        response.statusCode,
+        missing.statusCode,
+        invalid.statusCode,
+        noEvent.statusCode,
+      ]).toStrictEqual([204, 404, 400, 400]);
+
+      const rows = await app.database.query<{ tags_ids: number[] }>(
+        'select "tags_ids" from "tasks" where "id" = $1',
+        [fixture.taskId]
+      );
+
+      expect(rows.rows[0]?.tags_ids).toStrictEqual([]);
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'delete',
+        entity: 'tags',
+        id: createdTagId,
+        project: null,
+        event: eventId,
+      });
+    } finally {
+      listener?.stop();
+      if (createdTagId !== undefined) {
+        await app.database.query('delete from "tags" where "id" = $1', [createdTagId]);
+      }
       if (fixture) {
         await deleteTasksFixture(app, fixture.projectId);
       }
