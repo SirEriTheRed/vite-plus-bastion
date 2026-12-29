@@ -314,7 +314,7 @@ onUnmounted(() => {
   <div class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row">
     <VueDraggable
       v-model="columns"
-      class="flex h-fit flex-col gap-4 md:flex-row"
+      class="flex h-fit shrink-0 flex-col gap-4 md:flex-row"
       :animation="150"
       :force-fallback="true"
       fallback-class="is-dragged"
@@ -338,13 +338,20 @@ onUnmounted(() => {
       />
     </VueDraggable>
     <button
-      class="flex flex-row items-center gap-2 self-center p-6 text-lg font-bold text-muted hover:text-text md:self-start md:p-0 md:pt-4"
+      class="flex shrink-0 flex-row items-center justify-center gap-2 text-lg font-bold whitespace-nowrap text-muted hover:text-text md:self-start md:pt-[22px]"
       type="button"
       aria-label="Add a column"
       @pointerdown.stop
       @click="handleAddColumn"
     >
-      + Add a column
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
+        <path d="M0 0h24v24H0z" fill="none" />
+        <path
+          fill="currentColor"
+          d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
+        />
+      </svg>
+      Add a column
     </button>
   </div>
   <CreateTaskModal
