@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.15.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.14.0...v0.15.0) (2026-12-29)
+
+### Features
+
+- **tasks:** card actions with edit drawer, delete confirm and column add button ([a019b83](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a019b8344915c4f4c5c372ae46bc09e5b1a230c3))
+- **tasks:** create and edit endpoints with zod contracts ([12e358e](https://github.com/SirEriTheRed/vite-plus-bastion/commit/12e358e75ec425ee379a3ee9f8eacb3d56672860))
+- **web:** create-task modal with full form fields ([755c1f9](https://github.com/SirEriTheRed/vite-plus-bastion/commit/755c1f993a7f3736e28ed02fe3fa9ea6541b3073))
+
 # [0.14.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.13.0...v0.14.0) (2026-12-28)
 
 ### Features
