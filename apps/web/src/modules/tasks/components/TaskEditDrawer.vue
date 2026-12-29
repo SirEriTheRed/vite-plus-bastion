@@ -52,6 +52,7 @@ import {
 import { computed, ref, shallowRef, watch } from 'vue';
 
 import type { Priority, Tag, Task, TaskUpdate, User } from '@vite-bastion/contracts';
+import { createEventId } from '../services/event-id';
 import { updateTaskContent } from '../services/tasks-api.service';
 
 // ── props / emits ─────────────────────────────────────────────────────────
@@ -128,7 +129,7 @@ async function handleSubmit(): Promise<void> {
   isSubmitting.value = true;
 
   try {
-    const eventId = crypto.randomUUID();
+    const eventId = createEventId();
     props.rememberEvent(eventId);
     const body: TaskUpdate = {
       title: title.value.trim(),
