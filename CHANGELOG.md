@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.15.2](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.1...v0.15.2) (2026-12-29)
+
+### Bug Fixes
+
+- **tasks:** keep mutations working on the plain-HTTP production host ([5a79c7c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/5a79c7c7dce0828d5cb72f447a0461394fcf6184))
+
 ## [0.15.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.0...v0.15.1) (2026-12-29)
 
 ### Bug Fixes
