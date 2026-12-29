@@ -10,6 +10,18 @@ export interface BoardChangeEvent {
   id: number;
   project: number;
   event: string;
+  // the trigger's payload: position/columnId for moves, the row's content
+  // fields for content edits — all optional, validated defensively below
+  to?: {
+    position: number | string;
+    columnId?: number;
+    title?: string;
+    priorityId?: number;
+    description?: string;
+    dueDate?: string | null;
+    tagsIds?: number[];
+    attributedUsersIds?: string[];
+  };
 }
 
 interface BoardSyncOptions {
@@ -17,8 +29,7 @@ interface BoardSyncOptions {
   // Called after every successful (re)connect: notifications are not queued
   // server-side, so a full refetch is what closes the gap of a downtime.
   onReconnect: () => void;
-  // Called once per unique event id; wired to the board apply once the move
-  // endpoints exist.
+  // Called once per unique event id, after the local moves have been applied.
   onEvent?: ((change: BoardChangeEvent) => void) | undefined;
 }
 
@@ -52,12 +63,26 @@ function parseBoardChange(data: unknown): BoardChangeEvent | undefined {
   ) {
     return undefined;
   }
+  if (candidate.to !== undefined) {
+    const to = candidate.to as { position?: unknown; columnId?: unknown } | null;
+    if (
+      typeof to !== 'object' ||
+      to === null ||
+      (typeof to.position !== 'number' && typeof to.position !== 'string') ||
+      (to.columnId !== undefined && typeof to.columnId !== 'number')
+    ) {
+      return undefined;
+    }
+  }
   return candidate as BoardChangeEvent;
 }
 
 // eslint-disable-next-line verb/naming-convention
 export function useBoardSync({ projectId, onReconnect, onEvent }: BoardSyncOptions): {
   close: () => void;
+  // Marks an event id as already seen before its own PATCH response comes
+  // back, so the server's echo of a local move is never applied twice.
+  rememberEvent: (eventId: string) => void;
 } {
   const url = new URL(`${import.meta.env.BASE_URL}api/ws`, window.location.origin);
   url.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -68,6 +93,16 @@ export function useBoardSync({ projectId, onReconnect, onEvent }: BoardSyncOptio
   let isStopped = false;
   let failedAttempts = 0;
   const rememberedEventIds = new Set<string>();
+
+  function rememberEvent(eventId: string): void {
+    rememberedEventIds.add(eventId);
+    if (rememberedEventIds.size > MAX_REMEMBERED_EVENT_IDS) {
+      for (const oldestEventId of rememberedEventIds.keys()) {
+        rememberedEventIds.delete(oldestEventId);
+        break;
+      }
+    }
+  }
 
   function createSocket(): void {
     const socket = new WebSocket(url.toString());
@@ -86,13 +121,7 @@ export function useBoardSync({ projectId, onReconnect, onEvent }: BoardSyncOptio
       if (change.project !== projectId || rememberedEventIds.has(change.event)) {
         return;
       }
-      rememberedEventIds.add(change.event);
-      if (rememberedEventIds.size > MAX_REMEMBERED_EVENT_IDS) {
-        for (const oldestEventId of rememberedEventIds.keys()) {
-          rememberedEventIds.delete(oldestEventId);
-          break;
-        }
-      }
+      rememberEvent(change.event);
       onEvent?.(change);
     });
 
@@ -114,5 +143,6 @@ export function useBoardSync({ projectId, onReconnect, onEvent }: BoardSyncOptio
       clearTimeout(reconnectTimer);
       activeSocket?.close();
     },
+    rememberEvent,
   };
 }

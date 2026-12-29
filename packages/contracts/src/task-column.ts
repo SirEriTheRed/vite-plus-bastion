@@ -7,7 +7,9 @@ import { z } from 'zod';
 import { taskSchema } from './task.js';
 
 export const taskColumnSchema = z.object({
+  id: z.number(),
   title: z.string(),
+  position: z.number(),
   tasks: taskSchema.array(),
 });
 

@@ -20,6 +20,7 @@ export function buildTask(row: TaskRow, subTasksIds: number[]): Task {
     title: row.title,
     priorityId: row.priorityId,
     description: row.description,
+    position: row.position,
     tagsIds: row.tagsIds,
     attributedUsersIds: row.attributedUsersIds,
     ...(row.dueDate ? { dueDate: formatCalendarDate(row.dueDate) } : {}),

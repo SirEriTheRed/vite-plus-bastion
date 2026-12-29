@@ -4,13 +4,36 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 
+import type {
+  Priority,
+  Tag,
+  Task,
+  TaskColumn as TaskColumnData,
+  User,
+} from '@vite-bastion/contracts';
+import CreateTaskModal from '../components/CreateTaskModal.vue';
 import TaskColumn from '../components/TaskColumn.vue';
+import TaskEditDrawer from '../components/TaskEditDrawer.vue';
 import { useBoardSync } from '../composables/use-board-sync';
+import type { BoardChangeEvent } from '../composables/use-board-sync';
+import {
+  applyTaskContent,
+  applyTaskMove,
+  resolveColumnMove,
+  resolveTaskMove,
+  snapshotBoard,
+} from '../services/board-state';
+import type { BoardSnapshot, DragEndEvent } from '../services/board-state';
+import { createEventId } from '../services/event-id';
+import { fetchPriorities } from '../services/priorities-api.service';
+import { updateProjectColumnPosition } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
-import type { TaskColumn as TaskColumnData } from '@vite-bastion/contracts';
+import { fetchTags } from '../services/tags-api.service';
+import { deleteTask, updateTaskPosition } from '../services/tasks-api.service';
+import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
 const columns = ref<TaskColumnData[]>([]);
@@ -25,13 +48,220 @@ function fetchBoard(): void {
     });
 }
 
-let boardSync: { close: () => void } | undefined;
+interface BoardSync {
+  close: () => void;
+  rememberEvent: (eventId: string) => void;
+}
+
+let boardSync: BoardSync | undefined;
+// The board as it stood when a drag started: the diff against the post-drag
+// board is what tells us which single item the user relocated.
+let taskSnapshot: BoardSnapshot | undefined;
+let columnSnapshot: BoardSnapshot | undefined;
+
+function handleRemoteChange(change: BoardChangeEvent): void {
+  if (change.entity === 'tasks' && change.op === 'delete') {
+    columns.value = columns.value.map((column) => ({
+      ...column,
+      tasks: column.tasks.filter((task) => task.id !== change.id),
+    }));
+    return;
+  }
+  if (change.entity === 'tasks' && change.op === 'update') {
+    const to = change.to;
+    // an update's payload carries the whole row: apply the content fields,
+    // then the placement — both are idempotent whatever the change was
+    if (to && typeof to.title === 'string') {
+      columns.value = applyTaskContent(columns.value, {
+        id: change.id,
+        title: to.title,
+        priorityId: to.priorityId ?? 0,
+        description: to.description ?? '',
+        ...(to.dueDate ? { dueDate: to.dueDate } : {}),
+        ...(to.tagsIds ? { tagsIds: to.tagsIds } : {}),
+        ...(to.attributedUsersIds ? { attributedUsersIds: to.attributedUsersIds } : {}),
+      });
+    }
+    if (to && typeof to.columnId === 'number' && typeof to.position === 'string') {
+      columns.value = applyTaskMove(columns.value, {
+        id: change.id,
+        columnId: to.columnId,
+        position: to.position,
+      });
+    }
+    return;
+  }
+  // inserts and everything else: the full refetch stays correct whatever the
+  // payload carries, and the event-id dedupe keeps it to one refetch per move
+  fetchBoard();
+}
+
+function handleTaskDragStart(): void {
+  taskSnapshot = snapshotBoard(columns.value);
+}
+
+async function handleTaskDragEnd(sourceColumnId: number, event: DragEndEvent): Promise<void> {
+  await nextTick();
+  const before = taskSnapshot;
+  taskSnapshot = undefined;
+  if (!before) {
+    return;
+  }
+  const move = resolveTaskMove(before, snapshotBoard(columns.value), sourceColumnId, event);
+  if (!move) {
+    return;
+  }
+  const eventId = createEventId();
+  // remembered before the request: the echo can beat the response
+  boardSync?.rememberEvent(eventId);
+  updateTaskPosition(move.taskId, {
+    columnId: move.columnId,
+    afterId: move.afterId,
+    eventId,
+  }).catch(() => {
+    // the server refused the move: its state wins over the local drag
+    fetchBoard();
+  });
+}
+
+function handleColumnDragStart(): void {
+  columnSnapshot = snapshotBoard(columns.value);
+}
+
+async function handleColumnDragEnd(event: DragEndEvent): Promise<void> {
+  await nextTick();
+  const before = columnSnapshot;
+  columnSnapshot = undefined;
+  if (!before) {
+    return;
+  }
+  const move = resolveColumnMove(before, snapshotBoard(columns.value), event);
+  if (!move) {
+    return;
+  }
+  const eventId = createEventId();
+  boardSync?.rememberEvent(eventId);
+  updateProjectColumnPosition(move.columnId, {
+    projectId: DEFAULT_PROJECT_ID,
+    afterId: move.afterId,
+    eventId,
+  }).catch(() => {
+    fetchBoard();
+  });
+}
+
+// ── create-task modal ──────────────────────────────────────────────────────
+const isCreateModalOpen = ref(false);
+const createModalColumnId = ref<number | null>(null);
+const priorities = ref<Priority[]>([]);
+const tags = ref<Tag[]>([]);
+const users = ref<User[]>([]);
+
+function handleAddTask(columnId: number): void {
+  createModalColumnId.value = columnId;
+  isCreateModalOpen.value = true;
+  // the pickers' data is tiny and cacheable; load it when the modal opens
+  if (priorities.value.length === 0) {
+    fetchPriorities()
+      .then((list) => (priorities.value = list))
+      .catch(() => {});
+  }
+  if (tags.value.length === 0) {
+    fetchTags()
+      .then((list) => (tags.value = list))
+      .catch(() => {});
+  }
+  if (users.value.length === 0) {
+    fetchUsers()
+      .then((list) => (users.value = list))
+      .catch(() => {});
+  }
+}
+
+function handleTaskCreated(createdTask: Task): void {
+  isCreateModalOpen.value = false;
+  // the server's response carries the card; the socket echo of our own insert
+  // is skipped by the remembered eventId, so we add it ourselves here
+  const targetColumnId = createModalColumnId.value;
+  if (targetColumnId === null) {
+    return;
+  }
+  columns.value = columns.value.map((column) =>
+    column.id === targetColumnId ? { ...column, tasks: [...column.tasks, createdTask] } : column
+  );
+}
+
+// ── edit-task drawer ───────────────────────────────────────────────────────
+const isEditDrawerOpen = ref(false);
+const editedTaskId = ref<number | null>(null);
+
+const editedTask = computed(() =>
+  editedTaskId.value === null ? undefined : findTaskById(editedTaskId.value)
+);
+
+function findTaskById(taskId: number): Task | undefined {
+  for (const column of columns.value) {
+    const task = column.tasks.find((candidate) => candidate.id === taskId);
+    if (task) {
+      return task;
+    }
+  }
+  return undefined;
+}
+
+function handleEditTask(taskId: number): void {
+  editedTaskId.value = taskId;
+  isEditDrawerOpen.value = true;
+  // same picker data as the create modal, loaded on first use
+  if (priorities.value.length === 0) {
+    fetchPriorities()
+      .then((list) => (priorities.value = list))
+      .catch(() => {});
+  }
+  if (tags.value.length === 0) {
+    fetchTags()
+      .then((list) => (tags.value = list))
+      .catch(() => {});
+  }
+  if (users.value.length === 0) {
+    fetchUsers()
+      .then((list) => (users.value = list))
+      .catch(() => {});
+  }
+}
+
+function handleTaskSaved(updatedTask: Task): void {
+  isEditDrawerOpen.value = false;
+  // replace the card in place: the socket echo of our own update is skipped
+  // by the remembered eventId, so the response is the only source
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
+  }));
+}
+
+function handleDeleteTask(taskId: number): void {
+  const eventId = createEventId();
+  boardSync?.rememberEvent(eventId);
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.filter((task) => task.id !== taskId),
+  }));
+  deleteTask(taskId, eventId).catch(() => {
+    // the server refused: its state wins over the optimistic removal
+    fetchBoard();
+  });
+}
 
 onMounted(() => {
   fetchBoard();
   // every (re)connect refetches the whole board: notifications sent while the
   // socket was down were not queued, the refetch is what closes the gap
-  boardSync = useBoardSync({ projectId: DEFAULT_PROJECT_ID, onReconnect: fetchBoard });
+  boardSync = useBoardSync({
+    projectId: DEFAULT_PROJECT_ID,
+    onReconnect: fetchBoard,
+    onEvent: handleRemoteChange,
+  });
 });
 
 onUnmounted(() => {
@@ -49,9 +279,43 @@ onUnmounted(() => {
     ghostClass="ghost"
     easing="ease-in-out"
     tag="div"
+    @start="handleColumnDragStart"
+    @end="handleColumnDragEnd"
   >
-    <TaskColumn v-for="column in columns" :key="column.title" :column="column" />
+    <TaskColumn
+      v-for="column in columns"
+      :key="column.id"
+      :column="column"
+      @drag-start="handleTaskDragStart"
+      @drag-end="handleTaskDragEnd(column.id, $event)"
+      @add-task="handleAddTask(column.id)"
+      @edit-task="handleEditTask"
+      @delete-task="handleDeleteTask"
+    />
   </VueDraggable>
+  <CreateTaskModal
+    :open="isCreateModalOpen"
+    :column-id="createModalColumnId ?? columns[0]?.id ?? 0"
+    :priorities="priorities"
+    :tags="tags"
+    :users="users"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @created="handleTaskCreated"
+    @error="isCreateModalOpen = false"
+    @close="isCreateModalOpen = false"
+  />
+  <TaskEditDrawer
+    v-if="editedTask !== undefined"
+    :open="isEditDrawerOpen"
+    :task="editedTask"
+    :priorities="priorities"
+    :tags="tags"
+    :users="users"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @saved="handleTaskSaved"
+    @error="isEditDrawerOpen = false"
+    @close="isEditDrawerOpen = false"
+  />
 </template>
 
 <style>

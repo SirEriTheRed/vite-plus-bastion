@@ -385,8 +385,22 @@ pnpm --filter @vite-bastion/api add kysely
       database that has not migrated does not run it. The mapper unit tests
       (`tests/tasks-mappers.test.ts`) run everywhere.
 
-- [ ] 6.2 Live sync: moving tasks and columns between several users over a
+- [x] 6.2 Live sync: moving tasks and columns between several users over a
       websocket
+
+      Done: migration 0003 (positions as fixed-width text keys, one
+      `*_notify()` trigger per table broadcasting `{op, entity, id, project,
+      event, to}` on `board_changed`); `modules/realtime/` (one WS per project
+      `/api/ws?project=N`, `Map<projectId, Set<socket>>` rooms, heartbeat,
+      reconnect backoff); web `use-board-sync` composable (refetch on every
+      (re)connect, bounded event-id dedupe, `rememberEvent` anti-echo);
+      `PATCH /api/tasks/:id` and `/api/project-columns/:id` move endpoints —
+      the client picks the landing spot, `keyBetween` computes the midpoint
+      key, columns renumber 1..n in one transaction. The originator's
+      `bastion.event_id` GUC rides the trigger so no client applies its own
+      move twice. A demo board is seeded straight into the target database
+      (not versioned — recreate it if the database is rebuilt).
+
 - [ ] 6.3 Then, entity by entity — back: endpoint, zod schema, migration,
       tests; front: creation, modification and deletion forms
 

@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.15.2](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.1...v0.15.2) (2026-12-29)
+
+### Bug Fixes
+
+- **tasks:** keep mutations working on the plain-HTTP production host ([5a79c7c](https://github.com/SirEriTheRed/vite-plus-bastion/commit/5a79c7c7dce0828d5cb72f447a0461394fcf6184))
+
+## [0.15.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.0...v0.15.1) (2026-12-29)
+
+### Bug Fixes
+
+- **api:** ship the built contracts package in the docker image ([23049e1](https://github.com/SirEriTheRed/vite-plus-bastion/commit/23049e1da0ed12dadae62782cfcc2e455d473f03))
+- **tasks:** resolve the dragged card from the Sortable end event, not a diff guess ([2ce45fa](https://github.com/SirEriTheRed/vite-plus-bastion/commit/2ce45fa78f7be75a044b238bc73fbaddba69e0e6))
+- **tasks:** spell neighbor with the dictionary's US spelling ([f3380f3](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f3380f30287f3d2ef7b52bb8414535aff8296d15))
+
+# [0.15.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.14.0...v0.15.0) (2026-12-29)
+
+### Features
+
+- **tasks:** card actions with edit drawer, delete confirm and column add button ([a019b83](https://github.com/SirEriTheRed/vite-plus-bastion/commit/a019b8344915c4f4c5c372ae46bc09e5b1a230c3))
+- **tasks:** create and edit endpoints with zod contracts ([12e358e](https://github.com/SirEriTheRed/vite-plus-bastion/commit/12e358e75ec425ee379a3ee9f8eacb3d56672860))
+- **web:** create-task modal with full form fields ([755c1f9](https://github.com/SirEriTheRed/vite-plus-bastion/commit/755c1f993a7f3736e28ed02fe3fa9ea6541b3073))
+
+# [0.14.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.13.0...v0.14.0) (2026-12-28)
+
+### Features
+
+- **realtime:** drag-and-drop moves with live socket updates ([47d55ec](https://github.com/SirEriTheRed/vite-plus-bastion/commit/47d55ec66b1d7cd777047301148f3ff7514cc0b8))
+
 # [0.13.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 ### Features

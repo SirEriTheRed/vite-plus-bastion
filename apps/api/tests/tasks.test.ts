@@ -2,10 +2,13 @@
 //
 // SPDX-License-Identifier: MIT
 
+import { randomUUID } from 'node:crypto';
+
 import type { FastifyInstance } from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import { buildApp } from '../src/bootstrap/app.js';
+import { createBoardListener } from '../src/modules/realtime/board-listener.js';
 import { createDatabase } from '../src/shared/infrastructure/create-database.js';
 
 try {
@@ -34,6 +37,23 @@ async function hasTasksMigration(url: string): Promise<boolean> {
 }
 
 const isTasksSchemaReady = databaseUrl !== undefined && (await hasTasksMigration(databaseUrl));
+const isDemoBoardSeeded = databaseUrl !== undefined && (await hasDemoBoard(databaseUrl));
+
+// a database carrying the demo seed (local dev) skips the empty-board test;
+// CI starts from migrations only, so the board is empty there
+async function hasDemoBoard(connectionString: string): Promise<boolean> {
+  const pool = createDatabase(connectionString);
+  try {
+    const result = await pool.query<{ count: string }>(
+      'select count(*)::text as count from "projects"'
+    );
+    return result.rows[0]?.count !== '0';
+  } catch {
+    return false;
+  } finally {
+    await pool.end();
+  }
+}
 
 function createTestApp(): FastifyInstance {
   if (!databaseUrl) {
@@ -66,18 +86,13 @@ async function createTasksFixture(app: FastifyInstance): Promise<TasksFixture> {
     )
   );
 
-  const column = getSingleRow(
-    await app.database.query<{ id: number }>(
-      'insert into "project_columns" ("project_id", "title", "position") values ($1, $2, $3) returning "id"',
-      [project.id, 'Todo', 1]
-    )
-  );
+  const columnId = await insertColumn(app, project.id, 'Todo', 1);
 
   const task = getSingleRow(
     await app.database.query<{ id: number }>(
       'insert into "tasks" ("column_id", "priority_id", "title", "description", "due_date", "tags_ids", "attributed_users_ids", "position") values ($1, 1, $2, $3, $4, $5, $6, $7) returning "id"',
       [
-        column.id,
+        columnId,
         'e2e-task',
         'written by the e2e test',
         '2026-12-08',
@@ -95,7 +110,31 @@ async function createTasksFixture(app: FastifyInstance): Promise<TasksFixture> {
     )
   );
 
-  return { projectId: project.id, columnId: column.id, taskId: task.id, subTaskId: subTask.id };
+  return { projectId: project.id, columnId, taskId: task.id, subTaskId: subTask.id };
+}
+
+async function insertColumn(
+  app: FastifyInstance,
+  projectId: number,
+  title: string,
+  position: number
+): Promise<number> {
+  return getSingleRow(
+    await app.database.query<{ id: number }>(
+      'insert into "project_columns" ("project_id", "title", "position") values ($1, $2, $3) returning "id"',
+      [projectId, title, position]
+    )
+  ).id;
+}
+
+function readMessageText(data: Buffer | ArrayBuffer | Buffer[]): string {
+  if (Array.isArray(data)) {
+    return Buffer.concat(data).toString();
+  }
+  if (data instanceof ArrayBuffer) {
+    return Buffer.from(data).toString();
+  }
+  return data.toString();
 }
 
 // Deleting the project cascades to its columns, tasks and sub-tasks.
@@ -109,6 +148,7 @@ function buildExpectedTask(fixture: TasksFixture) {
     title: 'e2e-task',
     priorityId: 1,
     description: 'written by the e2e test',
+    position: '000001000000000',
     dueDate: '2026-12-08',
     tagsIds: [2],
     attributedUsersIds: ['user-1', 'user-2'],
@@ -116,7 +156,7 @@ function buildExpectedTask(fixture: TasksFixture) {
   };
 }
 
-describe.skipIf(!isTasksSchemaReady)('tasks read endpoints', () => {
+describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
   it('lists the three MoSCoW priorities', async () => {
     expect.hasAssertions();
 
@@ -133,8 +173,9 @@ describe.skipIf(!isTasksSchemaReady)('tasks read endpoints', () => {
     await app.close();
   });
 
-  // runs before the fixture tests below, which create data and clean it up
-  it('starts with an empty board', async () => {
+  // runs before the fixture tests below, which create data and clean it up.
+  // skipped when the local database carries the demo seed (CI starts empty)
+  it.skipIf(isDemoBoardSeeded)('starts with an empty board', async () => {
     expect.hasAssertions();
 
     const app = createTestApp();
@@ -160,13 +201,20 @@ describe.skipIf(!isTasksSchemaReady)('tasks read endpoints', () => {
       const projects = await app.inject({ method: 'GET', url: '/api/projects' });
 
       expect(projects.statusCode).toBe(200);
-      expect(projects.json()).toStrictEqual([
-        {
-          id: fixture.projectId,
-          title: 'e2e-board',
-          columns: [{ title: 'Todo', tasks: [buildExpectedTask(fixture)] }],
-        },
-      ]);
+      // toContainMatch keeps the strict shape check while tolerating the
+      // demo seed project on a local database (CI starts empty)
+      expect(projects.json()).toContainEqual({
+        id: fixture.projectId,
+        title: 'e2e-board',
+        columns: [
+          {
+            id: fixture.columnId,
+            title: 'Todo',
+            position: 1,
+            tasks: [buildExpectedTask(fixture)],
+          },
+        ],
+      });
 
       const columns = await app.inject({
         method: 'GET',
@@ -174,7 +222,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks read endpoints', () => {
       });
 
       expect(columns.json()).toStrictEqual([
-        { title: 'Todo', tasks: [buildExpectedTask(fixture)] },
+        { id: fixture.columnId, title: 'Todo', position: 1, tasks: [buildExpectedTask(fixture)] },
       ]);
 
       const missingProject = await app.inject({ method: 'GET', url: '/api/project-columns' });
@@ -231,6 +279,463 @@ describe.skipIf(!isTasksSchemaReady)('tasks read endpoints', () => {
 
       expect(subTasks.json()).toStrictEqual([
         { id: fixture.subTaskId, text: 'buy bread', done: false },
+      ]);
+    } finally {
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('creates a task, lands it last in the column and broadcasts the insert', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/tasks',
+        payload: {
+          columnId: fixture.columnId,
+          title: 'Nouvelle carte',
+          description: 'created by the e2e test',
+          priorityId: 2,
+          eventId,
+          dueDate: '2026-12-30',
+          tagsIds: [1],
+          attributedUsersIds: ['1'],
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        title: 'Nouvelle carte',
+        priorityId: 2,
+        dueDate: '2026-12-30',
+        position: '500000500000000',
+      });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'insert',
+        entity: 'tasks',
+        project: fixture.projectId,
+        event: eventId,
+        to: { title: 'Nouvelle carte', columnId: fixture.columnId },
+      });
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('rejects invalid task creations', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      const validPayload = {
+        columnId: fixture.columnId,
+        title: 'ok',
+        description: 'ok',
+        priorityId: 1,
+        eventId: 'event-1',
+      };
+      const responses = await Promise.all([
+        app.inject({
+          method: 'POST',
+          url: '/api/tasks',
+          payload: { ...validPayload, title: '' },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/tasks',
+          payload: { ...validPayload, dueDate: '12-08-2026' },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/tasks',
+          payload: { ...validPayload, priorityId: 0 },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/tasks',
+          payload: { ...validPayload, columnId: 99999999 },
+        }),
+      ]);
+
+      expect(responses.map((response) => response.statusCode)).toStrictEqual([400, 400, 400, 404]);
+    } finally {
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('updates the content of a task and broadcasts the change', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/tasks/${String(fixture.taskId)}/content`,
+        payload: {
+          title: 'edited title',
+          description: 'edited description',
+          priorityId: 3,
+          eventId,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        id: fixture.taskId,
+        title: 'edited title',
+        priorityId: 3,
+      });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'update',
+        entity: 'tasks',
+        id: fixture.taskId,
+        event: eventId,
+        to: { title: 'edited title', priorityId: 3 },
+      });
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('deletes a task and broadcasts the removal', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/api/tasks/${String(fixture.taskId)}?event=${eventId}`,
+      });
+      const missing = await app.inject({
+        method: 'DELETE',
+        url: `/api/tasks/${String(fixture.taskId)}?event=${eventId}`,
+      });
+      const invalid = await app.inject({ method: 'DELETE', url: '/api/tasks/abc?event=x' });
+
+      expect(response.statusCode).toBe(204);
+      expect(missing.statusCode).toBe(404);
+      expect(invalid.statusCode).toBe(400);
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'delete',
+        entity: 'tasks',
+        id: fixture.taskId,
+        project: fixture.projectId,
+        event: eventId,
+      });
+
+      // the fixture column is now empty (scoped: the local demo seed lives
+      // in another project)
+      const tasks = await app.inject({
+        method: 'GET',
+        url: `/api/tasks?column_id=${String(fixture.columnId)}`,
+      });
+
+      expect(tasks.json()).toStrictEqual([]);
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('validates task move requests before touching the database', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    const validPayload = { columnId: 1, afterId: null, eventId: 'event-1' };
+    const responses = await Promise.all([
+      app.inject({ method: 'PATCH', url: '/api/tasks/abc', payload: validPayload }),
+      app.inject({ method: 'PATCH', url: '/api/tasks/1', payload: {} }),
+      app.inject({
+        method: 'PATCH',
+        url: '/api/tasks/1',
+        payload: { ...validPayload, eventId: 7 },
+      }),
+      app.inject({
+        method: 'PATCH',
+        url: '/api/tasks/1',
+        payload: { ...validPayload, afterId: 'x' },
+      }),
+      app.inject({
+        method: 'PATCH',
+        url: '/api/tasks/99999999',
+        payload: validPayload,
+      }),
+    ]);
+
+    expect(responses.map((response) => response.statusCode)).toStrictEqual([
+      400, 400, 400, 400, 404,
+    ]);
+
+    await app.close();
+  });
+
+  it('rejects a task move onto a neighbor that is not in the target column', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      const otherColumnId = await insertColumn(app, fixture.projectId, 'Done', 2);
+      const responses = await Promise.all([
+        app.inject({
+          method: 'PATCH',
+          url: `/api/tasks/${String(fixture.taskId)}`,
+          payload: { columnId: otherColumnId, afterId: fixture.taskId, eventId: 'event-1' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/tasks/${String(fixture.taskId)}`,
+          payload: { columnId: fixture.columnId, afterId: fixture.taskId, eventId: 'event-1' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/tasks/${String(fixture.taskId)}`,
+          payload: { columnId: 99999999, afterId: null, eventId: 'event-1' },
+        }),
+      ]);
+
+      expect(responses.map((response) => response.statusCode)).toStrictEqual([400, 400, 404]);
+    } finally {
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('moves a task over HTTP and broadcasts the change on the board socket', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      const secondTaskId = getSingleRow(
+        await app.database.query<{ id: number }>(
+          'insert into "tasks" ("column_id", "priority_id", "title", "description", "position") values ($1, 1, $2, $3, $4) returning "id"',
+          [fixture.columnId, 'e2e-task-2', 'second', '000002000000000']
+        )
+      ).id;
+
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/tasks/${String(secondTaskId)}`,
+        payload: { columnId: fixture.columnId, afterId: null, eventId },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: secondTaskId, position: '000000499999999' });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'update',
+        entity: 'tasks',
+        id: secondTaskId,
+        project: fixture.projectId,
+        event: eventId,
+        to: { columnId: fixture.columnId, position: '000000499999999' },
+      });
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('moves a column over HTTP and broadcasts the renumbering', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      const secondColumnId = await insertColumn(app, fixture.projectId, 'Done', 2);
+
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/project-columns/${String(fixture.columnId)}`,
+        payload: { projectId: fixture.projectId, afterId: secondColumnId, eventId },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        id: fixture.columnId,
+        position: 2,
+        tasks: [expect.objectContaining({ id: fixture.taskId })],
+      });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        entity: 'project_columns',
+        id: secondColumnId,
+        event: eventId,
+        to: { position: 1 },
+      });
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('validates column move requests', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      const validPayload = { projectId: fixture.projectId, afterId: null, eventId: 'event-1' };
+      const responses = await Promise.all([
+        app.inject({ method: 'PATCH', url: '/api/project-columns/abc', payload: validPayload }),
+        app.inject({ method: 'PATCH', url: '/api/project-columns/1', payload: { afterId: null } }),
+        app.inject({
+          method: 'PATCH',
+          url: '/api/project-columns/1',
+          payload: { ...validPayload, afterId: 'x' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/api/project-columns/1',
+          payload: { ...validPayload, eventId: 7 },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/api/project-columns/99999999',
+          payload: validPayload,
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/project-columns/${String(fixture.columnId)}`,
+          payload: { ...validPayload, afterId: 99999999 },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/project-columns/${String(fixture.columnId)}`,
+          payload: { ...validPayload, afterId: fixture.columnId },
+        }),
+      ]);
+
+      expect(responses.map((response) => response.statusCode)).toStrictEqual([
+        400, 400, 400, 400, 404, 400, 400,
       ]);
     } finally {
       if (fixture) {

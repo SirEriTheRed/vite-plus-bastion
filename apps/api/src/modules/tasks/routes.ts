@@ -3,13 +3,16 @@
 //
 // SPDX-License-Identifier: MIT
 
-import type { Project, Task, TaskColumn } from '@vite-bastion/contracts';
+import { taskCreateSchema, taskUpdateSchema } from '@vite-bastion/contracts';
+import type { Project, Task, TaskColumn, TaskCreate, TaskUpdate } from '@vite-bastion/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Kysely, Selectable } from 'kysely';
+import { sql } from 'kysely';
 
 import type { Database, ProjectColumnTable } from '../../shared/infrastructure/db/index.js';
 import { createKysely } from '../../shared/infrastructure/db/index.js';
 
+import { keyBetween } from './key-between.js';
 import { buildSubTask, buildSubTasksIds, buildTask } from './mappers.js';
 
 type ProjectColumnRow = Selectable<ProjectColumnTable>;
@@ -130,7 +133,9 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
       columns: columns
         .filter((column) => column.projectId === project.id)
         .map((column): TaskColumn => ({
+          id: column.id,
           title: column.title,
+          position: column.position,
           tasks: tasksByColumn.get(column.id) ?? [],
         })),
     }));
@@ -154,8 +159,317 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
       .execute();
     const tasksByColumn = await findTasksForColumns(database, columns);
     return columns.map((column): TaskColumn => ({
+      id: column.id,
       title: column.title,
+      position: column.position,
       tasks: tasksByColumn.get(column.id) ?? [],
     }));
   });
+
+  // 6.3 creation: the trigger broadcasts an `insert` carrying the new row in
+  // `to`, so every connected client adds the card. The creator remembers the
+  // eventId before the request and never applies its own insert.
+  fastify.post(
+    '/api/tasks',
+    {
+      schema: {
+        body: taskCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskCreate;
+      const column = await database
+        .selectFrom('projectColumns')
+        .select('id')
+        .where('id', '=', body.columnId)
+        .executeTakeFirst();
+      if (!column) {
+        return reply.code(404).send({ error: 'column not found' });
+      }
+      const last = await database
+        .selectFrom('tasks')
+        .select('position')
+        .where('columnId', '=', body.columnId)
+        .orderBy('position', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+      const position = keyBetween(last?.position ?? null, null);
+
+      const inserted = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .insertInto('tasks')
+          .values({
+            columnId: body.columnId,
+            priorityId: body.priorityId,
+            title: body.title,
+            description: body.description,
+            dueDate: body.dueDate ? new Date(`${body.dueDate}T00:00:00`) : null,
+            tagsIds: body.tagsIds ?? [],
+            attributedUsersIds: body.attributedUsersIds ?? [],
+            position,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      return reply.code(201).send(buildTask(inserted, []));
+    }
+  );
+
+  // 6.3 content edit (title/description/priority/date/tags/users): unlike
+  // the move endpoint this touches no position, the trigger's `update` still
+  // carries the whole row in `to` so remote clients refresh the card.
+  fastify.patch(
+    '/api/tasks/:id/content',
+    {
+      schema: {
+        body: taskUpdateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskUpdate;
+      const parameters = request.params as { id?: string };
+      const taskId = Number(parameters.id);
+      if (!Number.isInteger(taskId)) {
+        return reply.code(400).send({ error: 'task id must be an integer' });
+      }
+      const task = await database
+        .selectFrom('tasks')
+        .select('id')
+        .where('id', '=', taskId)
+        .executeTakeFirst();
+      if (!task) {
+        return reply.code(404).send({ error: 'task not found' });
+      }
+      const updated = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .updateTable('tasks')
+          .set({
+            title: body.title,
+            description: body.description,
+            priorityId: body.priorityId,
+            dueDate: body.dueDate ? new Date(`${body.dueDate}T00:00:00`) : null,
+            tagsIds: body.tagsIds ?? [],
+            attributedUsersIds: body.attributedUsersIds ?? [],
+          })
+          .where('id', '=', taskId)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      const subTasksIdsByTask = await findSubTasksIds(database, [taskId]);
+      return buildTask(updated, subTasksIdsByTask.get(taskId) ?? []);
+    }
+  );
+
+  // 6.3 deletion: sub-tasks follow their task (on delete cascade); the
+  // trigger broadcasts a `delete` carrying the old row so clients drop the
+  // card. The eventId rides the query string (a DELETE has no body) and is
+  // set as the trigger GUC so the originator skips its own echo.
+  fastify.delete('/api/tasks/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const taskId = Number(parameters.id);
+    if (!Number.isInteger(taskId)) {
+      return reply.code(400).send({ error: 'task id must be an integer' });
+    }
+    const query = request.query as Record<string, string | undefined>;
+    const eventId = query['event'];
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply.code(400).send({ error: 'event query parameter is required' });
+    }
+    const task = await database
+      .selectFrom('tasks')
+      .select('id')
+      .where('id', '=', taskId)
+      .executeTakeFirst();
+    if (!task) {
+      return reply.code(404).send({ error: 'task not found' });
+    }
+    await database.transaction().execute(async (transaction) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transaction);
+      await transaction.deleteFrom('tasks').where('id', '=', taskId).execute();
+    });
+    return reply.code(204).send();
+  });
+
+  // 6.2 move endpoints. The client says where the item landed (the neighbor
+  // that now sits above it) and supplies its own eventId: the id is written
+  // into the trigger's bastion.event_id GUC, so the originator recognizes and
+  // skips its own echo. Validation stays hand-rolled until 6.3's zod schemas.
+  fastify.patch('/api/tasks/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const taskId = Number(parameters.id);
+    if (!Number.isInteger(taskId)) {
+      return reply.code(400).send({ error: 'task id must be an integer' });
+    }
+    const body = request.body as Record<string, unknown> | undefined;
+    const columnId = body?.['columnId'];
+    const afterId = body?.['afterId'];
+    const eventId = body?.['eventId'];
+    if (!isPositiveInteger(columnId)) {
+      return reply.code(400).send({ error: 'columnId must be a positive integer' });
+    }
+    if (!(afterId === null || isPositiveInteger(afterId))) {
+      return reply.code(400).send({ error: 'afterId must be a positive integer or null' });
+    }
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply
+        .code(400)
+        .send({ error: 'eventId must be a non-empty string of at most 64 characters' });
+    }
+    const task = await database
+      .selectFrom('tasks')
+      .select(['id', 'columnId'])
+      .where('id', '=', taskId)
+      .executeTakeFirst();
+    if (!task) {
+      return reply.code(404).send({ error: 'task not found' });
+    }
+    const column = await database
+      .selectFrom('projectColumns')
+      .select('id')
+      .where('id', '=', columnId)
+      .executeTakeFirst();
+    if (!column) {
+      return reply.code(404).send({ error: 'column not found' });
+    }
+
+    let leftKey: string | null = null;
+    let rightKey: string | null;
+    if (afterId === null) {
+      const first = await database
+        .selectFrom('tasks')
+        .select('position')
+        .where('columnId', '=', columnId)
+        .orderBy('position')
+        .limit(1)
+        .executeTakeFirst();
+      rightKey = first?.position ?? null;
+    } else {
+      if (afterId === taskId) {
+        return reply.code(400).send({ error: 'afterId must not be the task being moved' });
+      }
+      const after = await database
+        .selectFrom('tasks')
+        .select(['columnId', 'position'])
+        .where('id', '=', afterId)
+        .executeTakeFirst();
+      if (after?.columnId !== columnId) {
+        return reply.code(400).send({ error: 'afterId must be a task of the target column' });
+      }
+      leftKey = after.position;
+      const next = await database
+        .selectFrom('tasks')
+        .select('position')
+        .where('columnId', '=', columnId)
+        .where('position', '>', after.position)
+        .orderBy('position')
+        .limit(1)
+        .executeTakeFirst();
+      rightKey = next?.position ?? null;
+    }
+    const position = keyBetween(leftKey, rightKey);
+
+    await database.transaction().execute(async (transaction) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transaction);
+      await transaction
+        .updateTable('tasks')
+        .set({ columnId, position })
+        .where('id', '=', taskId)
+        .execute();
+    });
+
+    const updated = await database
+      .selectFrom('tasks')
+      .selectAll()
+      .where('id', '=', taskId)
+      .executeTakeFirstOrThrow();
+    const subTasksIdsByTask = await findSubTasksIds(database, [taskId]);
+    return buildTask(updated, subTasksIdsByTask.get(taskId) ?? []);
+  });
+
+  fastify.patch('/api/project-columns/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const columnId = Number(parameters.id);
+    if (!Number.isInteger(columnId)) {
+      return reply.code(400).send({ error: 'column id must be an integer' });
+    }
+    const body = request.body as Record<string, unknown> | undefined;
+    const projectId = body?.['projectId'];
+    const afterId = body?.['afterId'];
+    const eventId = body?.['eventId'];
+    if (!isPositiveInteger(projectId)) {
+      return reply.code(400).send({ error: 'projectId must be a positive integer' });
+    }
+    if (!(afterId === null || isPositiveInteger(afterId))) {
+      return reply.code(400).send({ error: 'afterId must be a positive integer or null' });
+    }
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply
+        .code(400)
+        .send({ error: 'eventId must be a non-empty string of at most 64 characters' });
+    }
+    const column = await database
+      .selectFrom('projectColumns')
+      .select(['id', 'projectId', 'title', 'position'])
+      .where('id', '=', columnId)
+      .where('projectId', '=', projectId)
+      .executeTakeFirst();
+    if (!column) {
+      return reply.code(404).send({ error: 'column not found' });
+    }
+    if (afterId === columnId) {
+      return reply.code(400).send({ error: 'afterId must not be the column being moved' });
+    }
+    const ordered = await database
+      .selectFrom('projectColumns')
+      .select(['id', 'position'])
+      .where('projectId', '=', projectId)
+      .orderBy('position')
+      .execute();
+    const ids = ordered.map((row) => row.id);
+    if (afterId !== null && !ids.includes(afterId)) {
+      return reply.code(400).send({ error: 'afterId must be a column of the project' });
+    }
+
+    // integer positions leave no room for fractional keys, so a column move
+    // renumbers the whole project — a handful of rows, one notification each
+    const remainingIds = ids.filter((id) => id !== columnId);
+    remainingIds.splice(afterId === null ? 0 : remainingIds.indexOf(afterId) + 1, 0, columnId);
+    const currentPositions = new Map(ordered.map((row) => [row.id, row.position]));
+    await database.transaction().execute(async (transaction) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transaction);
+      for (const [index, id] of remainingIds.entries()) {
+        const rank = index + 1;
+        if (currentPositions.get(id) !== rank) {
+          await transaction
+            .updateTable('projectColumns')
+            .set({ position: rank })
+            .where('id', '=', id)
+            .execute();
+        }
+      }
+    });
+
+    const updated = await database
+      .selectFrom('projectColumns')
+      .selectAll()
+      .where('id', '=', columnId)
+      .executeTakeFirstOrThrow();
+    const tasksByColumn = await findTasksForColumns(database, [updated]);
+    const taskColumn: TaskColumn = {
+      id: updated.id,
+      title: updated.title,
+      position: updated.position,
+      tasks: tasksByColumn.get(columnId) ?? [],
+    };
+    return taskColumn;
+  });
 }
+
+const isPositiveInteger = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) > 0;
