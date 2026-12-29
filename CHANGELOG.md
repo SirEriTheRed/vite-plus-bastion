@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.15.3](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.2...v0.15.3) (2026-12-29)
+
+### Bug Fixes
+
+- align Vite Plus core catalog version ([ae31043](https://github.com/SirEriTheRed/vite-plus-bastion/commit/ae31043af1c5b92d9a31ae667aef685b2b2ec0d4))
+
 ## [0.15.2](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.1...v0.15.2) (2026-12-29)
 
 ### Bug Fixes
