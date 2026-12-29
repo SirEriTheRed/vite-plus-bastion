@@ -13,4 +13,18 @@ export const taskColumnSchema = z.object({
   tasks: taskSchema.array(),
 });
 
+// 6.3 column creation/rename bodies, mirroring the task ones.
+export const taskColumnCreateSchema = z.object({
+  projectId: z.number().int().positive(),
+  title: z.string().trim().min(1).max(200),
+  eventId: z.string().min(1).max(64),
+});
+
+export const taskColumnRenameSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  eventId: z.string().min(1).max(64),
+});
+
 export type TaskColumn = z.infer<typeof taskColumnSchema>;
+export type TaskColumnCreate = z.infer<typeof taskColumnCreateSchema>;
+export type TaskColumnRename = z.infer<typeof taskColumnRenameSchema>;

@@ -3,8 +3,21 @@
 //
 // SPDX-License-Identifier: MIT
 
-import { taskCreateSchema, taskUpdateSchema } from '@vite-bastion/contracts';
-import type { Project, Task, TaskColumn, TaskCreate, TaskUpdate } from '@vite-bastion/contracts';
+import {
+  taskColumnCreateSchema,
+  taskColumnRenameSchema,
+  taskCreateSchema,
+  taskUpdateSchema,
+} from '@vite-bastion/contracts';
+import type {
+  Project,
+  Task,
+  TaskColumn,
+  TaskColumnCreate,
+  TaskColumnRename,
+  TaskCreate,
+  TaskUpdate,
+} from '@vite-bastion/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Kysely, Selectable } from 'kysely';
 import { sql } from 'kysely';
@@ -292,6 +305,127 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
     await database.transaction().execute(async (transaction) => {
       await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transaction);
       await transaction.deleteFrom('tasks').where('id', '=', taskId).execute();
+    });
+    return reply.code(204).send();
+  });
+
+  // 6.3 column creation: position = last + 1 lands the column at the board's
+  // right edge. The trigger broadcasts an `insert` carrying title/position in
+  // `to`, so every connected client refetches and sees it.
+  fastify.post(
+    '/api/project-columns',
+    {
+      schema: {
+        body: taskColumnCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskColumnCreate;
+      const project = await database
+        .selectFrom('projects')
+        .select('id')
+        .where('id', '=', body.projectId)
+        .executeTakeFirst();
+      if (!project) {
+        return reply.code(404).send({ error: 'project not found' });
+      }
+      const last = await database
+        .selectFrom('projectColumns')
+        .select('position')
+        .where('projectId', '=', body.projectId)
+        .orderBy('position', 'desc')
+        .limit(1)
+        .executeTakeFirst();
+      const inserted = await database.transaction().execute(async (transaction) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(
+          transaction
+        );
+        return transaction
+          .insertInto('projectColumns')
+          .values({
+            projectId: body.projectId,
+            title: body.title,
+            position: (last?.position ?? 0) + 1,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      return reply.code(201).send({
+        id: inserted.id,
+        title: inserted.title,
+        position: inserted.position,
+        tasks: [],
+      });
+    }
+  );
+
+  // 6.3 column rename: the trigger's `update` carries the new title in `to`.
+  fastify.patch(
+    '/api/project-columns/:id/content',
+    {
+      schema: {
+        body: taskColumnRenameSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as TaskColumnRename;
+      const parameters = request.params as { id?: string };
+      const columnId = Number(parameters.id);
+      if (!Number.isInteger(columnId)) {
+        return reply.code(400).send({ error: 'column id must be an integer' });
+      }
+      const column = await database
+        .selectFrom('projectColumns')
+        .select('id')
+        .where('id', '=', columnId)
+        .executeTakeFirst();
+      if (!column) {
+        return reply.code(404).send({ error: 'column not found' });
+      }
+      const updated = await database.transaction().execute(async (transition) => {
+        await sql`select set_config('bastion.event_id', ${body.eventId}, true)`.execute(transition);
+        return transition
+          .updateTable('projectColumns')
+          .set({ title: body.title })
+          .where('id', '=', columnId)
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+      const tasksByColumn = await findTasksForColumns(database, [updated]);
+      return {
+        id: updated.id,
+        title: updated.title,
+        position: updated.position,
+        tasks: tasksByColumn.get(columnId) ?? [],
+      };
+    }
+  );
+
+  // 6.3 column deletion: tasks follow their column (on delete cascade); the
+  // trigger broadcasts a `delete` carrying the old row so clients refetch.
+  // The eventId rides the query string (a DELETE has no body).
+  fastify.delete('/api/project-columns/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const columnId = Number(parameters.id);
+    if (!Number.isInteger(columnId)) {
+      return reply.code(400).send({ error: 'column id must be an integer' });
+    }
+    const query = request.query as Record<string, string | undefined>;
+    const eventId = query['event'];
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply.code(400).send({ error: 'event query parameter is required' });
+    }
+    const column = await database
+      .selectFrom('projectColumns')
+      .select('id')
+      .where('id', '=', columnId)
+      .executeTakeFirst();
+    if (!column) {
+      return reply.code(404).send({ error: 'column not found' });
+    }
+    await database.transaction().execute(async (transition) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transition);
+      await transition.deleteFrom('projectColumns').where('id', '=', columnId).execute();
     });
     return reply.code(204).send();
   });
