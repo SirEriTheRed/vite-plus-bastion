@@ -311,10 +311,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col md:flex-row">
+  <div class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row">
     <VueDraggable
       v-model="columns"
-      class="flex h-fit min-w-0 flex-1 flex-col gap-4 overflow-scroll p-6 md:flex-row"
+      class="flex h-fit flex-col gap-4 md:flex-row"
       :animation="150"
       :force-fallback="true"
       fallback-class="is-dragged"
@@ -338,7 +338,7 @@ onUnmounted(() => {
       />
     </VueDraggable>
     <button
-      class="flex flex-row items-center gap-2 self-end p-6 text-lg font-bold text-muted hover:text-text md:self-start md:pt-14"
+      class="flex flex-row items-center gap-2 self-center p-6 text-lg font-bold text-muted hover:text-text md:self-start md:p-0 md:pt-4"
       type="button"
       aria-label="Add a column"
       @pointerdown.stop
