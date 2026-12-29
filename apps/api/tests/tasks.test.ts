@@ -315,7 +315,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         url: '/api/tasks',
         payload: {
           columnId: fixture.columnId,
-          title: 'Nouvelle carte',
+          title: 'New card',
           description: 'created by the e2e test',
           priorityId: 2,
           eventId,
@@ -327,7 +327,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
 
       expect(response.statusCode).toBe(201);
       expect(response.json()).toMatchObject({
-        title: 'Nouvelle carte',
+        title: 'New card',
         priorityId: 2,
         dueDate: '2026-12-30',
         position: '500000500000000',
@@ -340,7 +340,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         entity: 'tasks',
         project: fixture.projectId,
         event: eventId,
-        to: { title: 'Nouvelle carte', columnId: fixture.columnId },
+        to: { title: 'New card', columnId: fixture.columnId },
       });
     } finally {
       listener?.stop();
@@ -738,6 +738,219 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         400, 400, 400, 400, 404, 400, 400,
       ]);
     } finally {
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('creates a column and broadcasts the insert', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/project-columns',
+        payload: { projectId: fixture.projectId, title: 'New column', eventId },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        title: 'New column',
+        position: 2,
+        tasks: [],
+      });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'insert',
+        entity: 'project_columns',
+        project: fixture.projectId,
+        event: eventId,
+        to: { title: 'New column', position: 2 },
+      });
+
+      const invalid = await Promise.all([
+        app.inject({
+          method: 'POST',
+          url: '/api/project-columns',
+          payload: { projectId: fixture.projectId, title: '', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/api/project-columns',
+          payload: { projectId: 99999999, title: 'x', eventId: 'e' },
+        }),
+      ]);
+
+      expect(invalid.map((response) => response.statusCode)).toStrictEqual([400, 404]);
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('renames a column and broadcasts the update', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/api/project-columns/${String(fixture.columnId)}/content`,
+        payload: { title: 'Renamed', eventId },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        id: fixture.columnId,
+        title: 'Renamed',
+        tasks: [expect.objectContaining({ id: fixture.taskId })],
+      });
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'update',
+        entity: 'project_columns',
+        id: fixture.columnId,
+        event: eventId,
+        to: { title: 'Renamed' },
+      });
+
+      const invalid = await Promise.all([
+        app.inject({
+          method: 'PATCH',
+          url: '/api/project-columns/abc/content',
+          payload: { title: 'x', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: '/api/project-columns/99999999/content',
+          payload: { title: 'x', eventId: 'e' },
+        }),
+        app.inject({
+          method: 'PATCH',
+          url: `/api/project-columns/${String(fixture.columnId)}/content`,
+          payload: { title: '', eventId: 'e' },
+        }),
+      ]);
+
+      expect(invalid.map((response) => response.statusCode)).toStrictEqual([400, 404, 400]);
+    } finally {
+      listener?.stop();
+      if (fixture) {
+        await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('deletes a column and broadcasts the removal', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let fixture: TasksFixture | undefined;
+    let listener: ReturnType<typeof createBoardListener> | undefined;
+    try {
+      fixture = await createTasksFixture(app);
+      listener = createBoardListener(app.database, app.log);
+      await listener.ready;
+      await app.ready();
+      const socket = await app.injectWS(`/api/ws?project=${String(fixture.projectId)}`);
+      const eventId = randomUUID();
+      const received = new Promise<string>((resolve) => {
+        socket.on('message', (data) => {
+          const text = readMessageText(data);
+          if (text.includes(eventId)) {
+            resolve(text);
+          }
+        });
+      });
+
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/api/project-columns/${String(fixture.columnId)}?event=${eventId}`,
+      });
+      const missing = await app.inject({
+        method: 'DELETE',
+        url: `/api/project-columns/${String(fixture.columnId)}?event=${eventId}`,
+      });
+      const invalid = await app.inject({
+        method: 'DELETE',
+        url: '/api/project-columns/abc?event=x',
+      });
+      const noEvent = await app.inject({
+        method: 'DELETE',
+        url: `/api/project-columns/${String(fixture.columnId)}`,
+      });
+
+      expect([
+        response.statusCode,
+        missing.statusCode,
+        invalid.statusCode,
+        noEvent.statusCode,
+      ]).toStrictEqual([204, 404, 400, 400]);
+
+      const message = JSON.parse(await received) as Record<string, unknown>;
+
+      expect(message).toMatchObject({
+        op: 'delete',
+        entity: 'project_columns',
+        id: fixture.columnId,
+        project: fixture.projectId,
+        event: eventId,
+      });
+
+      // the fixture task followed its column (on delete cascade)
+      const tasks = await app.inject({
+        method: 'GET',
+        url: `/api/tasks?column_id=${String(fixture.columnId)}`,
+      });
+
+      expect(tasks.json()).toStrictEqual([]);
+    } finally {
+      listener?.stop();
       if (fixture) {
         await deleteTasksFixture(app, fixture.projectId);
       }

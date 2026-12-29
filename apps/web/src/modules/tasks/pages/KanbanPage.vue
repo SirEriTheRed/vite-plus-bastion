@@ -14,6 +14,7 @@ import type {
   TaskColumn as TaskColumnData,
   User,
 } from '@vite-bastion/contracts';
+import ColumnDrawer from '../components/ColumnDrawer.vue';
 import CreateTaskModal from '../components/CreateTaskModal.vue';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskEditDrawer from '../components/TaskEditDrawer.vue';
@@ -29,7 +30,10 @@ import {
 import type { BoardSnapshot, DragEndEvent } from '../services/board-state';
 import { createEventId } from '../services/event-id';
 import { fetchPriorities } from '../services/priorities-api.service';
-import { updateProjectColumnPosition } from '../services/project-columns-api.service';
+import {
+  deleteProjectColumn,
+  updateProjectColumnPosition,
+} from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
 import { fetchTags } from '../services/tags-api.service';
 import { deleteTask, updateTaskPosition } from '../services/tasks-api.service';
@@ -253,6 +257,43 @@ function handleDeleteTask(taskId: number): void {
   });
 }
 
+// ── create/rename/delete column ───────────────────────────────────────────
+const isColumnDrawerOpen = ref(false);
+const renamedColumnId = ref<number | null>(null);
+
+const renamedColumn = computed(() =>
+  renamedColumnId.value === null
+    ? undefined
+    : columns.value.find((column) => column.id === renamedColumnId.value)
+);
+
+function handleAddColumn(): void {
+  renamedColumnId.value = null;
+  isColumnDrawerOpen.value = true;
+}
+
+function handleEditColumn(columnId: number): void {
+  renamedColumnId.value = columnId;
+  isColumnDrawerOpen.value = true;
+}
+
+function handleColumnSaved(): void {
+  isColumnDrawerOpen.value = false;
+  // the socket echo of our own insert/update is skipped by the remembered
+  // eventId, so the local state is refreshed from the server's truth
+  fetchBoard();
+}
+
+function handleDeleteColumn(columnId: number): void {
+  const eventId = createEventId();
+  boardSync?.rememberEvent(eventId);
+  columns.value = columns.value.filter((column) => column.id !== columnId);
+  deleteProjectColumn(columnId, eventId).catch(() => {
+    // the server refused: its state wins over the optimistic removal
+    fetchBoard();
+  });
+}
+
 onMounted(() => {
   fetchBoard();
   // every (re)connect refetches the whole board: notifications sent while the
@@ -270,29 +311,49 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <VueDraggable
-    v-model="columns"
-    class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row"
-    :animation="150"
-    :force-fallback="true"
-    fallback-class="is-dragged"
-    ghostClass="ghost"
-    easing="ease-in-out"
-    tag="div"
-    @start="handleColumnDragStart"
-    @end="handleColumnDragEnd"
-  >
-    <TaskColumn
-      v-for="column in columns"
-      :key="column.id"
-      :column="column"
-      @drag-start="handleTaskDragStart"
-      @drag-end="handleTaskDragEnd(column.id, $event)"
-      @add-task="handleAddTask(column.id)"
-      @edit-task="handleEditTask"
-      @delete-task="handleDeleteTask"
-    />
-  </VueDraggable>
+  <div class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row">
+    <VueDraggable
+      v-model="columns"
+      class="flex h-fit shrink-0 flex-col gap-4 md:flex-row"
+      :animation="150"
+      :force-fallback="true"
+      fallback-class="is-dragged"
+      ghostClass="ghost"
+      easing="ease-in-out"
+      tag="div"
+      @start="handleColumnDragStart"
+      @end="handleColumnDragEnd"
+    >
+      <TaskColumn
+        v-for="column in columns"
+        :key="column.id"
+        :column="column"
+        @drag-start="handleTaskDragStart"
+        @drag-end="handleTaskDragEnd(column.id, $event)"
+        @add-task="handleAddTask(column.id)"
+        @edit-column="handleEditColumn(column.id)"
+        @delete-column="handleDeleteColumn(column.id)"
+        @edit-task="handleEditTask"
+        @delete-task="handleDeleteTask"
+      />
+    </VueDraggable>
+    <button
+      class="flex shrink-0 flex-row items-center justify-center gap-2 text-lg font-bold whitespace-nowrap text-muted hover:text-text md:self-start md:pt-[22px]"
+      type="button"
+      aria-label="Add a column"
+      @pointerdown.stop
+      @click="handleAddColumn"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
+        <path d="M0 0h24v24H0z" fill="none" />
+        <path
+          fill="currentColor"
+          d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
+        />
+      </svg>
+      Add a column
+    </button>
+  </div>
   <CreateTaskModal
     :open="isCreateModalOpen"
     :column-id="createModalColumnId ?? columns[0]?.id ?? 0"
@@ -303,6 +364,16 @@ onUnmounted(() => {
     @created="handleTaskCreated"
     @error="isCreateModalOpen = false"
     @close="isCreateModalOpen = false"
+  />
+  <ColumnDrawer
+    :open="isColumnDrawerOpen"
+    :project-id="DEFAULT_PROJECT_ID"
+    :column="renamedColumn"
+    :submit-label="renamedColumn === undefined ? 'Create' : 'Rename'"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @saved="handleColumnSaved"
+    @error="isColumnDrawerOpen = false"
+    @close="isColumnDrawerOpen = false"
   />
   <TaskEditDrawer
     v-if="editedTask !== undefined"
