@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.16.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.2...v0.16.0) (2026-12-29)
+
+### Bug Fixes
+
+- align Vite Plus core catalog version ([ae31043](https://github.com/SirEriTheRed/vite-plus-bastion/commit/ae31043af1c5b92d9a31ae667aef685b2b2ec0d4))
+- **api:** anglicize the task creation test fixture ([c63eaed](https://github.com/SirEriTheRed/vite-plus-bastion/commit/c63eaed67cba46b1795853412adc20623a4747c0))
+- spell check pass on the column fixtures and comments ([da5908d](https://github.com/SirEriTheRed/vite-plus-bastion/commit/da5908d4d365b8c1c67741e3adb5896b77aed1a1))
+- **web:** add-column button flows after the columns instead of clipping them ([9bb5079](https://github.com/SirEriTheRed/vite-plus-bastion/commit/9bb5079acf799fe662860dc7f8bd41c58913199a))
+- **web:** bare-text add-column button pinned right on desktop, below on mobile ([7633a22](https://github.com/SirEriTheRed/vite-plus-bastion/commit/7633a220cae8dd107306c10c3c7cd1c095d10a3d))
+- **web:** match the add-column button to the add-card button ([95be8f0](https://github.com/SirEriTheRed/vite-plus-bastion/commit/95be8f0732370a021d9834584204590a3c3df526))
+- **web:** size the column actions trigger like the add-task button ([936217d](https://github.com/SirEriTheRed/vite-plus-bastion/commit/936217d28946f62c753f902d70a81cce178376bb))
+
+### Features
+
+- **api:** create, rename and delete project columns ([98c9da8](https://github.com/SirEriTheRed/vite-plus-bastion/commit/98c9da8a5fd798517a2ecf1fe7f3d0a32ef45e6e))
+- **web:** column kebab menu, create button and manage drawer ([70c6592](https://github.com/SirEriTheRed/vite-plus-bastion/commit/70c6592305d9613a99bbf52d770efda6067ea5d7))
+
 ## [0.15.2](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.1...v0.15.2) (2026-12-29)
 
 ### Bug Fixes
