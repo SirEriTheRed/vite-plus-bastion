@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT
 import { computed, onMounted, ref } from 'vue';
 
 import type { User } from '@vite-bastion/contracts';
+import UserAvatar from './UserAvatar.vue';
 import { fetchUser } from './users-api.service';
 
 const props = defineProps<{ userIds: string[] }>();
@@ -32,20 +33,15 @@ onMounted(() => {
     <li
       v-for="userId in previewIds"
       :key="userId"
-      class="size-8 rounded-full border-2 border-subtle bg-surface p-0.5"
+      class="flex size-10 items-center justify-center rounded-full border-2 border-subtle bg-surface p-0.5"
     >
-      <img
-        v-if="usersById[userId]"
-        :src="usersById[userId]?.avatar"
-        :alt="usersById[userId]?.name"
-        class="size-6 rounded-full object-cover"
-      />
+      <UserAvatar v-if="usersById[userId]" :user="usersById[userId]" />
     </li>
     <li
       v-if="userIds.length > 3"
-      class="h-8 w-8 rounded-full border-2 border-subtle bg-bg bg-surface p-0.5"
+      class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-subtle bg-surface p-0.5"
     >
-      <p class="size-6 font-bold">+{{ userIds.length - 3 }}</p>
+      <p class="font-bold">+{{ userIds.length - 3 }}</p>
     </li>
   </ul>
 </template>

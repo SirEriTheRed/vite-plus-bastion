@@ -10,7 +10,18 @@ export interface BoardChangeEvent {
   id: number;
   project: number;
   event: string;
-  to?: { position: number | string; columnId?: number };
+  // the trigger's payload: position/columnId for moves, the row's content
+  // fields for content edits — all optional, validated defensively below
+  to?: {
+    position: number | string;
+    columnId?: number;
+    title?: string;
+    priorityId?: number;
+    description?: string;
+    dueDate?: string | null;
+    tagsIds?: number[];
+    attributedUsersIds?: string[];
+  };
 }
 
 interface BoardSyncOptions {

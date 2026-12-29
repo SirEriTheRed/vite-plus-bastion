@@ -7,6 +7,7 @@ import type { Task, TaskColumn } from '@vite-bastion/contracts';
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyTaskContent,
   applyTaskMove,
   findMovedColumn,
   findMovedTask,
@@ -82,6 +83,45 @@ describe(findMovedColumn, () => {
     const board = [buildColumn(1, []), buildColumn(2, [])];
 
     expect(findMovedColumn(snapshotBoard(board), snapshotBoard(board))).toBeUndefined();
+  });
+});
+
+describe(applyTaskContent, () => {
+  it('replaces the content of the matching card', () => {
+    expect.hasAssertions();
+
+    const columns = [
+      buildColumn(1, [buildTask(1, 'a'), buildTask(2, 'b')]),
+      buildColumn(2, [buildTask(3, 'c')]),
+    ];
+
+    const updated = applyTaskContent(columns, {
+      id: 2,
+      title: 'edited',
+      priorityId: 3,
+      description: 'new',
+    });
+
+    expect(updated[0]?.tasks[1]?.title).toBe('edited');
+    expect(updated[0]?.tasks[1]?.priorityId).toBe(3);
+    expect(updated[0]?.tasks[1]?.description).toBe('new');
+    expect(updated[0]?.tasks[0]?.title).toBe('Task 1');
+    expect(updated[1]?.tasks[0]?.title).toBe('Task 3');
+  });
+
+  it('leaves the board alone when the task is unknown', () => {
+    expect.hasAssertions();
+
+    const columns = [buildColumn(1, [buildTask(1, 'a')])];
+
+    const updated = applyTaskContent(columns, {
+      id: 99,
+      title: 'nope',
+      priorityId: 1,
+      description: '',
+    });
+
+    expect(updated[0]?.tasks[0]?.title).toBe('Task 1');
   });
 });
 

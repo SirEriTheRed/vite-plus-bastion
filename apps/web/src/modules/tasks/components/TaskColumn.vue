@@ -9,7 +9,13 @@ import type { TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
 defineProps<{ column: TaskColumn }>();
-const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
+const emit = defineEmits<{
+  'drag-start': [];
+  'drag-end': [];
+  'add-task': [];
+  'edit-task': [taskId: number];
+  'delete-task': [taskId: number];
+}>();
 </script>
 
 <template>
@@ -28,13 +34,21 @@ const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
         <p class="text-lg font-semibold">{{ column.title }}</p>
       </div>
       <div class="flex flex-row items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-10 text-muted">
-          <path d="M0 0h24v24H0z" fill="none" />
-          <path
-            fill="currentColor"
-            d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
-          />
-        </svg>
+        <button
+          class="flex size-10 items-center justify-center rounded-md text-muted hover:bg-bg hover:text-text"
+          type="button"
+          aria-label="Add a task to this column"
+          @pointerdown.stop
+          @click="emit('add-task')"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="block size-8 shrink-0">
+            <path d="M0 0h24v24H0z" fill="none" />
+            <path
+              fill="currentColor"
+              d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
+            />
+          </svg>
+        </button>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8 text-muted">
           <path d="M0 0h24v24H0z" fill="none" />
           <path
@@ -56,10 +70,18 @@ const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
       @start="emit('drag-start')"
       @end="emit('drag-end')"
     >
-      <TaskCard v-for="task in column.tasks" :key="task.id" :task="task" />
+      <TaskCard
+        v-for="task in column.tasks"
+        :key="task.id"
+        :task="task"
+        @edit-task="emit('edit-task', task.id)"
+        @delete-task="emit('delete-task', task.id)"
+      />
     </VueDraggable>
-    <div
-      class="mt-2 flex w-full flex-row items-center justify-center border-t-2 border-border pt-4 font-bold text-muted"
+    <button
+      class="mt-2 flex w-full flex-row items-center justify-center gap-2 border-t-2 border-border pt-4 text-lg font-bold text-muted hover:text-text"
+      type="button"
+      @click="emit('add-task')"
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
         <path d="M0 0h24v24H0z" fill="none" />
@@ -69,7 +91,7 @@ const emit = defineEmits<{ 'drag-start': []; 'drag-end': [] }>();
         />
       </svg>
       Add a new card
-    </div>
+    </button>
   </section>
 </template>
 

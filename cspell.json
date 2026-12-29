@@ -138,7 +138,9 @@
     "healthcheck",
     "isready",
     "timestamptz",
-    "tailnet"
+    "tailnet",
+    "reka",
+    "Lefebvre"
   ],
   "flagWords": [],
   "ignorePaths": [
