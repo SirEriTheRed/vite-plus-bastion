@@ -22,7 +22,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/apps/api /app/apps/api
-# the api only imports types from @vite-bastion/contracts (erased by tsc);
-# the day a value import lands, packages/contracts must be copied here too,
-# because node_modules/@vite-bastion/contracts is a symlink into it
+# routes.js imports the zod schemas as values: the runtime needs the built
+# contracts package (node_modules/@vite-bastion/contracts symlinks into it)
+COPY --from=build /app/packages/contracts /app/packages/contracts
 CMD ["node", "apps/api/dist/index.js"]

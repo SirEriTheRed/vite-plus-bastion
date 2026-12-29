@@ -22,11 +22,11 @@ import type { BoardChangeEvent } from '../composables/use-board-sync';
 import {
   applyTaskContent,
   applyTaskMove,
-  findMovedColumn,
-  findMovedTask,
+  resolveColumnMove,
+  resolveTaskMove,
   snapshotBoard,
 } from '../services/board-state';
-import type { BoardSnapshot } from '../services/board-state';
+import type { BoardSnapshot, DragEndEvent } from '../services/board-state';
 import { fetchPriorities } from '../services/priorities-api.service';
 import { updateProjectColumnPosition } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
@@ -99,14 +99,14 @@ function handleTaskDragStart(): void {
   taskSnapshot = snapshotBoard(columns.value);
 }
 
-async function handleTaskDragEnd(): Promise<void> {
+async function handleTaskDragEnd(sourceColumnId: number, event: DragEndEvent): Promise<void> {
   await nextTick();
   const before = taskSnapshot;
   taskSnapshot = undefined;
   if (!before) {
     return;
   }
-  const move = findMovedTask(before, snapshotBoard(columns.value));
+  const move = resolveTaskMove(before, snapshotBoard(columns.value), sourceColumnId, event);
   if (!move) {
     return;
   }
@@ -127,14 +127,14 @@ function handleColumnDragStart(): void {
   columnSnapshot = snapshotBoard(columns.value);
 }
 
-async function handleColumnDragEnd(): Promise<void> {
+async function handleColumnDragEnd(event: DragEndEvent): Promise<void> {
   await nextTick();
   const before = columnSnapshot;
   columnSnapshot = undefined;
   if (!before) {
     return;
   }
-  const move = findMovedColumn(before, snapshotBoard(columns.value));
+  const move = resolveColumnMove(before, snapshotBoard(columns.value), event);
   if (!move) {
     return;
   }
@@ -286,7 +286,7 @@ onUnmounted(() => {
       :key="column.id"
       :column="column"
       @drag-start="handleTaskDragStart"
-      @drag-end="handleTaskDragEnd"
+      @drag-end="handleTaskDragEnd(column.id, $event)"
       @add-task="handleAddTask(column.id)"
       @edit-task="handleEditTask"
       @delete-task="handleDeleteTask"

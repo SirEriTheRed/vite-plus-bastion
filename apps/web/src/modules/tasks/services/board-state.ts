@@ -25,24 +25,31 @@ export interface TaskPositionPatch {
   position: string;
 }
 
-function isSameOrder(before: number[], after: number[]): boolean {
-  return before.length === after.length && before.every((id, index) => id === after[index]);
+// Shape of the Sortable `end` event vue-draggable-plus forwards: `oldIndex`
+// names the dragged item's slot in its source list, which is what tells the
+// moved item apart from the ones it merely slid past.
+export interface DragEndEvent {
+  oldIndex: number | null | undefined;
 }
 
-// The one item a single drag relocated: everything else keeps its relative
-// order, so dropping the mover from both sequences makes them equal.
-function findMoverId(before: number[], after: number[]): number | undefined {
-  if (isSameOrder(before, after)) {
-    return undefined;
-  }
-  for (const candidate of before) {
-    const restBefore = before.filter((id) => id !== candidate);
-    const restAfter = after.filter((id) => id !== candidate);
-    if (isSameOrder(restBefore, restAfter)) {
-      return candidate;
-    }
-  }
-  return undefined;
+function indexOrUndefined(index: number | null | undefined): number | undefined {
+  return index ?? undefined;
+}
+
+function isSameBoard(before: BoardSnapshot, after: BoardSnapshot): boolean {
+  return (
+    before.length === after.length &&
+    before.every((column, index) => {
+      const afterColumn = after[index];
+      if (afterColumn?.id !== column.id) {
+        return false;
+      }
+      return (
+        column.tasks.length === afterColumn.tasks.length &&
+        column.tasks.every((task, taskIndex) => task.id === afterColumn.tasks[taskIndex]?.id)
+      );
+    })
+  );
 }
 
 export function snapshotBoard(columns: TaskColumn[]): BoardSnapshot {
@@ -52,38 +59,56 @@ export function snapshotBoard(columns: TaskColumn[]): BoardSnapshot {
   }));
 }
 
-export function findMovedTask(before: BoardSnapshot, after: BoardSnapshot): TaskMove | undefined {
-  const beforeIds = before.flatMap((column) => column.tasks.map((task) => task.id));
-  const afterIds = after.flatMap((column) => column.tasks.map((task) => task.id));
-  const mover = findMoverId(beforeIds, afterIds);
-  if (mover === undefined) {
+// The dragged task is the one at oldIndex in its source column before the
+// drag — no diff guessing, since crossing exactly one neighbor in flat
+// order makes a before/after diff ambiguous (it names the wrong card).
+export function resolveTaskMove(
+  before: BoardSnapshot,
+  after: BoardSnapshot,
+  sourceColumnId: number,
+  event: DragEndEvent
+): TaskMove | undefined {
+  const source = before.find((column) => column.id === sourceColumnId);
+  const oldIndex = indexOrUndefined(event.oldIndex);
+  const dragged = oldIndex === undefined ? undefined : source?.tasks[oldIndex]?.id;
+  if (dragged === undefined) {
     return undefined;
   }
-  const destination = after.find((column) => column.tasks.some((task) => task.id === mover));
+  // the drop left the board untouched: nothing to tell the server
+  if (isSameBoard(before, after)) {
+    return undefined;
+  }
+  const destination = after.find((column) => column.tasks.some((task) => task.id === dragged));
   if (!destination) {
     return undefined;
   }
-  const index = destination.tasks.findIndex((task) => task.id === mover);
+  const index = destination.tasks.findIndex((task) => task.id === dragged);
   return {
-    taskId: mover,
+    taskId: dragged,
     columnId: destination.id,
     afterId: index === 0 ? null : (destination.tasks[index - 1]?.id ?? null),
   };
 }
 
-export function findMovedColumn(
+export function resolveColumnMove(
   before: BoardSnapshot,
-  after: BoardSnapshot
+  after: BoardSnapshot,
+  event: DragEndEvent
 ): ColumnMove | undefined {
-  const mover = findMoverId(
-    before.map((column) => column.id),
-    after.map((column) => column.id)
-  );
-  if (mover === undefined) {
+  const oldIndex = indexOrUndefined(event.oldIndex);
+  const dragged = oldIndex === undefined ? undefined : before[oldIndex]?.id;
+  if (dragged === undefined) {
     return undefined;
   }
-  const index = after.findIndex((column) => column.id === mover);
-  return { columnId: mover, afterId: index === 0 ? null : (after[index - 1]?.id ?? null) };
+  // the drop left the columns in place: nothing to tell the server
+  if (isSameBoard(before, after)) {
+    return undefined;
+  }
+  const index = after.findIndex((column) => column.id === dragged);
+  if (index === -1) {
+    return undefined;
+  }
+  return { columnId: dragged, afterId: index === 0 ? null : (after[index - 1]?.id ?? null) };
 }
 
 // Applies a remote task move: the task joins its destination column ordered by
