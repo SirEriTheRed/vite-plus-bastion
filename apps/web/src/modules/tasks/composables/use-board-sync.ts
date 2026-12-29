@@ -8,7 +8,8 @@ export interface BoardChangeEvent {
   op: 'insert' | 'update' | 'delete';
   entity: string;
   id: number;
-  project: number;
+  // tags belong to no project, their notification carries a null one
+  project: number | null;
   event: string;
   // the trigger's payload: position/columnId for moves, the row's content
   // fields for content edits — all optional, validated defensively below
@@ -56,7 +57,7 @@ function parseBoardChange(data: unknown): BoardChangeEvent | undefined {
   const candidate = parsed as Partial<BoardChangeEvent>;
   if (
     typeof candidate.event !== 'string' ||
-    typeof candidate.project !== 'number' ||
+    (typeof candidate.project !== 'number' && candidate.project !== null) ||
     typeof candidate.id !== 'number' ||
     typeof candidate.entity !== 'string' ||
     (candidate.op !== 'insert' && candidate.op !== 'update' && candidate.op !== 'delete')
@@ -118,7 +119,10 @@ export function useBoardSync({ projectId, onReconnect, onEvent }: BoardSyncOptio
       if (!change) {
         return;
       }
-      if (change.project !== projectId || rememberedEventIds.has(change.event)) {
+      if (
+        (change.project !== null && change.project !== projectId) ||
+        rememberedEventIds.has(change.event)
+      ) {
         return;
       }
       rememberEvent(change.event);

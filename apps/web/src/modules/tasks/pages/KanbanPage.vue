@@ -16,6 +16,7 @@ import type {
 } from '@vite-bastion/contracts';
 import ColumnDrawer from '../components/ColumnDrawer.vue';
 import CreateTaskModal from '../components/CreateTaskModal.vue';
+import TagsDrawer from '../components/TagsDrawer.vue';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskEditDrawer from '../components/TaskEditDrawer.vue';
 import { useBoardSync } from '../composables/use-board-sync';
@@ -97,6 +98,10 @@ function handleRemoteChange(change: BoardChangeEvent): void {
   }
   // inserts and everything else: the full refetch stays correct whatever the
   // payload carries, and the event-id dedupe keeps it to one refetch per move
+  if (change.entity === 'tags') {
+    refreshTags();
+    return;
+  }
   fetchBoard();
 }
 
@@ -257,6 +262,18 @@ function handleDeleteTask(taskId: number): void {
   });
 }
 
+// ── tag management ─────────────────────────────────────────────────────────
+const isTagsDrawerOpen = ref(false);
+
+function refreshTags(): void {
+  // a delete also rewrites tasks.tags_ids server-side: refetch both so the
+  // pickers and the cards agree with the database
+  fetchTags()
+    .then((list) => (tags.value = list))
+    .catch(() => {});
+  fetchBoard();
+}
+
 // ── create/rename/delete column ───────────────────────────────────────────
 const isColumnDrawerOpen = ref(false);
 const renamedColumnId = ref<number | null>(null);
@@ -364,6 +381,7 @@ onUnmounted(() => {
     @created="handleTaskCreated"
     @error="isCreateModalOpen = false"
     @close="isCreateModalOpen = false"
+    @manage-tags="isTagsDrawerOpen = true"
   />
   <ColumnDrawer
     :open="isColumnDrawerOpen"
@@ -386,6 +404,14 @@ onUnmounted(() => {
     @saved="handleTaskSaved"
     @error="isEditDrawerOpen = false"
     @close="isEditDrawerOpen = false"
+    @manage-tags="isTagsDrawerOpen = true"
+  />
+  <TagsDrawer
+    :open="isTagsDrawerOpen"
+    :tags="tags"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @changed="refreshTags"
+    @close="isTagsDrawerOpen = false"
   />
 </template>
 

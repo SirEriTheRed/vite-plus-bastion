@@ -74,6 +74,7 @@ const emit = defineEmits<{
   saved: [task: Task];
   error: [message: string];
   close: [];
+  'manage-tags': [];
 }>();
 
 // ── form state, prefilled from the task ────────────────────────────────────
@@ -391,7 +392,16 @@ async function handleSubmit(): Promise<void> {
               </FieldRoot>
 
               <FieldRoot name="tags">
-                <FieldLabel class="flex flex-col gap-1 text-lg font-semibold">Tags</FieldLabel>
+                <div class="flex flex-row items-center justify-between">
+                  <FieldLabel class="text-lg font-semibold">Tags</FieldLabel>
+                  <button
+                    type="button"
+                    class="text-sm font-semibold text-accent hover:underline"
+                    @click="emit('manage-tags')"
+                  >
+                    Manage
+                  </button>
+                </div>
                 <div class="flex flex-row flex-wrap gap-2">
                   <button
                     v-for="tag in tags"
