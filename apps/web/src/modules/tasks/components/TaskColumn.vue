@@ -5,6 +5,21 @@ SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus';
+import {
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogRoot,
+  AlertDialogTitle,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from 'reka-ui';
 import type { TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
@@ -13,9 +28,13 @@ const emit = defineEmits<{
   'drag-start': [];
   'drag-end': [event: { oldIndex: number | null | undefined }];
   'add-task': [];
+  'edit-column': [];
+  'delete-column': [];
   'edit-task': [taskId: number];
   'delete-task': [taskId: number];
 }>();
+
+const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: false });
 </script>
 
 <template>
@@ -49,13 +68,74 @@ const emit = defineEmits<{
             />
           </svg>
         </button>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8 text-muted">
-          <path d="M0 0h24v24H0z" fill="none" />
-          <path
-            fill="currentColor"
-            d="M6 14q-.825 0-1.412-.587T4 12t.588-1.412T6 10t1.413.588T8 12t-.587 1.413T6 14m6 0q-.825 0-1.412-.587T10 12t.588-1.412T12 10t1.413.588T14 12t-.587 1.413T12 14m6 0q-.825 0-1.412-.587T16 12t.588-1.412T18 10t1.413.588T20 12t-.587 1.413T18 14"
-          />
-        </svg>
+        <!-- the delete confirmation is an AlertDialog nested on the menu item
+        (reka pattern): the dropdown closes, the alert opens -->
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger
+            class="flex size-8 items-center justify-center rounded-md text-muted hover:bg-bg hover:text-text"
+            aria-label="Column actions"
+            @pointerdown.stop
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              class="block size-6 shrink-0"
+            >
+              <path d="M0 0h24v24H0z" fill="none" />
+              <path
+                fill="currentColor"
+                d="M6 14q-.825 0-1.412-.587T4 12t.588-1.412T6 10t1.413.588T8 12t-.587 1.413T6 14m6 0q-.825 0-1.412-.587T10 12t.588-1.412T12 10t1.413.588T14 12t-.587 1.413T12 14m6 0q-.825 0-1.412-.587T16 12t.588-1.412T18 10t1.413.588T20 12t-.587 1.413T18 14"
+              />
+            </svg>
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent
+              class="z-100 w-40 rounded-lg border-2 border-border bg-bg p-1 shadow-lg"
+              align="end"
+              :side-offset="4"
+            >
+              <DropdownMenuItem
+                class="flex cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-text data-[highlighted]:bg-surface"
+                @select="emit('edit-column')"
+              >
+                Rename column
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                class="flex cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-danger data-[highlighted]:bg-surface"
+                @select="isConfirmingDelete = true"
+              >
+                Delete column
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+        <AlertDialogRoot v-model:open="isConfirmingDelete">
+          <AlertDialogPortal>
+            <AlertDialogOverlay class="fixed inset-0 z-100 bg-black/60" />
+            <AlertDialogContent
+              class="fixed top-1/2 left-1/2 z-100 flex w-100 max-w-[calc(100dvw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border-2 border-border bg-surface p-6 focus:outline-none"
+            >
+              <AlertDialogTitle class="text-xl font-bold">Delete this column?</AlertDialogTitle>
+              <AlertDialogDescription class="text-muted">
+                “{{ column.title }}” and its {{ column.tasks.length }} tasks will be removed from
+                the board. This cannot be undone.
+              </AlertDialogDescription>
+              <div class="flex flex-row justify-end gap-2">
+                <AlertDialogCancel
+                  class="rounded-lg border-2 border-border p-3 font-bold text-text hover:bg-bg"
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  class="rounded-lg border-2 border-danger bg-danger p-3 font-bold text-white hover:opacity-90"
+                  @click="emit('delete-column')"
+                >
+                  Delete
+                </AlertDialogAction>
+              </div>
+            </AlertDialogContent>
+          </AlertDialogPortal>
+        </AlertDialogRoot>
       </div>
     </div>
     <VueDraggable
