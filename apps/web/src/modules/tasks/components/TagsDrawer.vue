@@ -227,12 +227,13 @@ async function confirmDelete(): Promise<void> {
                 v-for="tag in chips"
                 :key="tag.label"
                 :value="tag"
-                class="flex flex-row items-center gap-1 rounded-lg border-2 border-border bg-surface px-2 py-1"
+                class="flex flex-row items-center gap-1 rounded-lg border-2 px-2 py-1"
+                :style="{
+                  color: tag.color,
+                  borderColor: tag.color,
+                  backgroundColor: `color-mix(in srgb, ${tag.color} 20%, transparent)`,
+                }"
               >
-                <span
-                  class="size-3 shrink-0 rounded-full"
-                  :style="{ backgroundColor: tag.color }"
-                />
                 <EditableRoot
                   :key="tag.label"
                   :default-value="tag.label"
@@ -244,10 +245,7 @@ async function confirmDelete(): Promise<void> {
                   @submit="(value) => handleRename(tag, value ?? '')"
                 >
                   <EditableArea class="flex min-w-0 flex-row">
-                    <EditablePreview
-                      class="cursor-text truncate text-text"
-                      title="Double-click to rename"
-                    />
+                    <EditablePreview class="cursor-text truncate" title="Double-click to rename" />
                     <EditableInput
                       class="w-full min-w-0 rounded bg-bg px-1 text-text outline-none"
                     />

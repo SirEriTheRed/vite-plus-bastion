@@ -408,12 +408,16 @@ async function handleSubmit(): Promise<void> {
                     :key="tag.id"
                     type="button"
                     class="flex flex-row items-center gap-1 rounded-lg border-2 px-2 py-1"
-                    :class="
+                    :class="selectedTagsIds.includes(tag.id) ? 'font-bold' : 'border-border'"
+                    :style="
                       selectedTagsIds.includes(tag.id)
-                        ? 'border-transparent font-bold'
-                        : 'border-border'
+                        ? {
+                            color: tag.color,
+                            borderColor: tag.color,
+                            backgroundColor: `color-mix(in srgb, ${tag.color} 20%, transparent)`,
+                          }
+                        : {}
                     "
-                    :style="selectedTagsIds.includes(tag.id) ? { backgroundColor: tag.color } : {}"
                     @click="
                       selectedTagsIds = selectedTagsIds.includes(tag.id)
                         ? selectedTagsIds.filter((id) => id !== tag.id)
