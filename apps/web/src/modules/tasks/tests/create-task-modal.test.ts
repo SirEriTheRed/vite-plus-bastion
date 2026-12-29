@@ -15,7 +15,10 @@ const priorities = [
   { id: 2, label: 'Should', color: '#d97706' },
 ];
 const tags = [{ id: 1, label: 'home', color: '#2563eb' }];
-const users = [{ id: '1', name: 'Alice' }];
+const users = [
+  { id: '1', name: 'Alice Martin', avatar: 'https://example.com/alice.png' },
+  { id: '2', name: 'Bruno Lefebvre', avatar: 'https://example.com/bruno.png' },
+];
 
 const createdTask = {
   id: 9,
@@ -69,10 +72,21 @@ function createModalHost(open: boolean, rememberEvent: () => void): MountResult 
   };
 }
 
+// the reka Dialog portals its content into document.body, not into the host
+function findDialog(): HTMLElement | null {
+  return document.body.querySelector('[role="dialog"]');
+}
+
 function requireElement(root: ParentNode, selector: string): HTMLElement {
   const element = root.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`fixture: missing ${selector}`);
   return element;
+}
+
+function getDialogContent(): HTMLElement {
+  const dialog = findDialog();
+  if (!dialog) throw new Error('fixture: dialog is not open');
+  return dialog;
 }
 
 describe('createTaskModal', () => {
@@ -87,7 +101,7 @@ describe('createTaskModal', () => {
     const mounted = createModalHost(false, vi.fn<() => void>());
     await nextTick();
 
-    expect(mounted.element.querySelector('[role="dialog"]')).toBeNull();
+    expect(findDialog()).toBeNull();
 
     mounted.unmount();
   });
@@ -97,9 +111,11 @@ describe('createTaskModal', () => {
 
     const mounted = createModalHost(true, vi.fn<() => void>());
     await nextTick();
+    const dialog = getDialogContent();
 
-    expect(mounted.element.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(mounted.element.querySelectorAll('select[name="priority"] option')).toHaveLength(2);
+    expect(dialog).not.toBeNull();
+    expect(Boolean(requireElement(dialog, 'input[name="title"]'))).toBe(true);
+    expect(Boolean(requireElement(dialog, 'textarea[name="description"]'))).toBe(true);
 
     mounted.unmount();
   });
@@ -111,16 +127,20 @@ describe('createTaskModal', () => {
     const createTaskMock = vi.spyOn(tasksApiService, 'createTask').mockResolvedValue(createdTask);
     const mounted = createModalHost(true, rememberEvent);
     await nextTick();
+    const dialog = getDialogContent();
 
-    const titleInput = requireElement(mounted.element, 'input[name="title"]');
+    const titleInput = requireElement(dialog, 'input[name="title"]') as HTMLInputElement;
     titleInput.value = 'Hello';
     titleInput.dispatchEvent(new Event('input'));
-    const descriptionInput = requireElement(mounted.element, 'textarea[name="description"]');
+    const descriptionInput = requireElement(
+      dialog,
+      'textarea[name="description"]'
+    ) as HTMLTextAreaElement;
     descriptionInput.value = 'World';
     descriptionInput.dispatchEvent(new Event('input'));
     await nextTick();
 
-    requireElement(mounted.element, 'form').dispatchEvent(new Event('submit'));
+    requireElement(dialog, 'form').dispatchEvent(new Event('submit'));
     await vi.waitFor(() => {
       expect(mounted.emitted['created']).toHaveLength(1);
     });
@@ -142,19 +162,20 @@ describe('createTaskModal', () => {
       .mockRejectedValue(new Error('boom'));
     const mounted = createModalHost(true, vi.fn<() => void>());
     await nextTick();
+    const dialog = getDialogContent();
 
-    const titleInput = requireElement(mounted.element, 'input[name="title"]');
+    const titleInput = requireElement(dialog, 'input[name="title"]') as HTMLInputElement;
     titleInput.value = 'Hello';
     titleInput.dispatchEvent(new Event('input'));
     await nextTick();
 
-    requireElement(mounted.element, 'form').dispatchEvent(new Event('submit'));
+    requireElement(dialog, 'form').dispatchEvent(new Event('submit'));
     await vi.waitFor(() => {
       expect(mounted.emitted['error']).toHaveLength(1);
     });
 
     expect(createTaskMock).toHaveBeenCalledTimes(1);
-    expect(requireElement(mounted.element, 'input[name="title"]').value).toBe('Hello');
+    expect((requireElement(dialog, 'input[name="title"]') as HTMLInputElement).value).toBe('Hello');
 
     mounted.unmount();
   });
@@ -165,8 +186,9 @@ describe('createTaskModal', () => {
     const createTaskMock = vi.spyOn(tasksApiService, 'createTask').mockResolvedValue({} as never);
     const mounted = createModalHost(true, vi.fn<() => void>());
     await nextTick();
+    const dialog = getDialogContent();
 
-    requireElement(mounted.element, 'form').dispatchEvent(new Event('submit'));
+    requireElement(dialog, 'form').dispatchEvent(new Event('submit'));
     await nextTick();
     await Promise.resolve();
 

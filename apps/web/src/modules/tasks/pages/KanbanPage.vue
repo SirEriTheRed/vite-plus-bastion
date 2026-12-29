@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
 
 import type {
@@ -16,9 +16,11 @@ import type {
 } from '@vite-bastion/contracts';
 import CreateTaskModal from '../components/CreateTaskModal.vue';
 import TaskColumn from '../components/TaskColumn.vue';
+import TaskEditDrawer from '../components/TaskEditDrawer.vue';
 import { useBoardSync } from '../composables/use-board-sync';
 import type { BoardChangeEvent } from '../composables/use-board-sync';
 import {
+  applyTaskContent,
   applyTaskMove,
   findMovedColumn,
   findMovedTask,
@@ -29,7 +31,7 @@ import { fetchPriorities } from '../services/priorities-api.service';
 import { updateProjectColumnPosition } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
 import { fetchTags } from '../services/tags-api.service';
-import { updateTaskPosition } from '../services/tasks-api.service';
+import { deleteTask, updateTaskPosition } from '../services/tasks-api.service';
 import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
@@ -57,8 +59,28 @@ let taskSnapshot: BoardSnapshot | undefined;
 let columnSnapshot: BoardSnapshot | undefined;
 
 function handleRemoteChange(change: BoardChangeEvent): void {
+  if (change.entity === 'tasks' && change.op === 'delete') {
+    columns.value = columns.value.map((column) => ({
+      ...column,
+      tasks: column.tasks.filter((task) => task.id !== change.id),
+    }));
+    return;
+  }
   if (change.entity === 'tasks' && change.op === 'update') {
     const to = change.to;
+    // an update's payload carries the whole row: apply the content fields,
+    // then the placement — both are idempotent whatever the change was
+    if (to && typeof to.title === 'string') {
+      columns.value = applyTaskContent(columns.value, {
+        id: change.id,
+        title: to.title,
+        priorityId: to.priorityId ?? 0,
+        description: to.description ?? '',
+        ...(to.dueDate ? { dueDate: to.dueDate } : {}),
+        ...(to.tagsIds ? { tagsIds: to.tagsIds } : {}),
+        ...(to.attributedUsersIds ? { attributedUsersIds: to.attributedUsersIds } : {}),
+      });
+    }
     if (to && typeof to.columnId === 'number' && typeof to.position === 'string') {
       columns.value = applyTaskMove(columns.value, {
         id: change.id,
@@ -168,6 +190,68 @@ function handleTaskCreated(createdTask: Task): void {
   );
 }
 
+// ── edit-task drawer ───────────────────────────────────────────────────────
+const isEditDrawerOpen = ref(false);
+const editedTaskId = ref<number | null>(null);
+
+const editedTask = computed(() =>
+  editedTaskId.value === null ? undefined : findTaskById(editedTaskId.value)
+);
+
+function findTaskById(taskId: number): Task | undefined {
+  for (const column of columns.value) {
+    const task = column.tasks.find((candidate) => candidate.id === taskId);
+    if (task) {
+      return task;
+    }
+  }
+  return undefined;
+}
+
+function handleEditTask(taskId: number): void {
+  editedTaskId.value = taskId;
+  isEditDrawerOpen.value = true;
+  // same picker data as the create modal, loaded on first use
+  if (priorities.value.length === 0) {
+    fetchPriorities()
+      .then((list) => (priorities.value = list))
+      .catch(() => {});
+  }
+  if (tags.value.length === 0) {
+    fetchTags()
+      .then((list) => (tags.value = list))
+      .catch(() => {});
+  }
+  if (users.value.length === 0) {
+    fetchUsers()
+      .then((list) => (users.value = list))
+      .catch(() => {});
+  }
+}
+
+function handleTaskSaved(updatedTask: Task): void {
+  isEditDrawerOpen.value = false;
+  // replace the card in place: the socket echo of our own update is skipped
+  // by the remembered eventId, so the response is the only source
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)),
+  }));
+}
+
+function handleDeleteTask(taskId: number): void {
+  const eventId = crypto.randomUUID();
+  boardSync?.rememberEvent(eventId);
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.filter((task) => task.id !== taskId),
+  }));
+  deleteTask(taskId, eventId).catch(() => {
+    // the server refused: its state wins over the optimistic removal
+    fetchBoard();
+  });
+}
+
 onMounted(() => {
   fetchBoard();
   // every (re)connect refetches the whole board: notifications sent while the
@@ -204,6 +288,8 @@ onUnmounted(() => {
       @drag-start="handleTaskDragStart"
       @drag-end="handleTaskDragEnd"
       @add-task="handleAddTask(column.id)"
+      @edit-task="handleEditTask"
+      @delete-task="handleDeleteTask"
     />
   </VueDraggable>
   <CreateTaskModal
@@ -216,6 +302,18 @@ onUnmounted(() => {
     @created="handleTaskCreated"
     @error="isCreateModalOpen = false"
     @close="isCreateModalOpen = false"
+  />
+  <TaskEditDrawer
+    v-if="editedTask !== undefined"
+    :open="isEditDrawerOpen"
+    :task="editedTask"
+    :priorities="priorities"
+    :tags="tags"
+    :users="users"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @saved="handleTaskSaved"
+    @error="isEditDrawerOpen = false"
+    @close="isEditDrawerOpen = false"
   />
 </template>
 

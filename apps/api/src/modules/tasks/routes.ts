@@ -266,6 +266,36 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
     }
   );
 
+  // 6.3 deletion: sub-tasks follow their task (on delete cascade); the
+  // trigger broadcasts a `delete` carrying the old row so clients drop the
+  // card. The eventId rides the query string (a DELETE has no body) and is
+  // set as the trigger GUC so the originator skips its own echo.
+  fastify.delete('/api/tasks/:id', async (request, reply) => {
+    const parameters = request.params as { id?: string };
+    const taskId = Number(parameters.id);
+    if (!Number.isInteger(taskId)) {
+      return reply.code(400).send({ error: 'task id must be an integer' });
+    }
+    const query = request.query as Record<string, string | undefined>;
+    const eventId = query['event'];
+    if (!(typeof eventId === 'string' && eventId.length > 0 && eventId.length <= 64)) {
+      return reply.code(400).send({ error: 'event query parameter is required' });
+    }
+    const task = await database
+      .selectFrom('tasks')
+      .select('id')
+      .where('id', '=', taskId)
+      .executeTakeFirst();
+    if (!task) {
+      return reply.code(404).send({ error: 'task not found' });
+    }
+    await database.transaction().execute(async (transaction) => {
+      await sql`select set_config('bastion.event_id', ${eventId}, true)`.execute(transaction);
+      await transaction.deleteFrom('tasks').where('id', '=', taskId).execute();
+    });
+    return reply.code(204).send();
+  });
+
   // 6.2 move endpoints. The client says where the item landed (the neighbor
   // that now sits above it) and supplies its own eventId: the id is written
   // into the trigger's bastion.event_id GUC, so the originator recognizes and

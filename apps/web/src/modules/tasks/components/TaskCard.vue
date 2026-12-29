@@ -4,6 +4,22 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
+import {
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogRoot,
+  AlertDialogTitle,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuPortal,
+  DropdownMenuRoot,
+  DropdownMenuTrigger,
+} from 'reka-ui';
+
 import { UserAvatarList } from '../../../shared/users';
 import type { Task } from '@vite-bastion/contracts';
 
@@ -12,6 +28,9 @@ import TaskPriority from './TaskPriority.vue';
 import TaskTag from './TaskTag.vue';
 
 defineProps<{ task: Task }>();
+const emit = defineEmits<{ 'edit-task': []; 'delete-task': [] }>();
+
+const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: false });
 </script>
 
 <template>
@@ -26,13 +45,73 @@ defineProps<{ task: Task }>();
         <p class="text-lg font-semibold">{{ task.title }}</p>
       </div>
       <div class="flex flex-row items-center gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
-          <path d="M0 0h24v24H0z" fill="none" />
-          <path
-            fill="currentColor"
-            d="M6 14q-.825 0-1.412-.587T4 12t.588-1.412T6 10t1.413.588T8 12t-.587 1.413T6 14m6 0q-.825 0-1.412-.587T10 12t.588-1.412T12 10t1.413.588T14 12t-.587 1.413T12 14m6 0q-.825 0-1.412-.587T16 12t.588-1.412T18 10t1.413.588T20 12t-.587 1.413T18 14"
-          />
-        </svg>
+        <!-- the delete confirmation is an AlertDialog nested on the menu item
+        (reka pattern): the dropdown closes, the alert opens -->
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger
+            class="flex size-8 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-text"
+            aria-label="Task actions"
+            @pointerdown.stop
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              class="block size-6 shrink-0"
+            >
+              <path d="M0 0h24v24H0z" fill="none" />
+              <path
+                fill="currentColor"
+                d="M6 14q-.825 0-1.412-.587T4 12t.588-1.412T6 10t1.413.588T8 12t-.587 1.413T6 14m6 0q-.825 0-1.412-.587T10 12t.588-1.412T12 10t1.413.588T14 12t-.587 1.413T12 14m6 0q-.825 0-1.412-.587T16 12t.588-1.412T18 10t1.413.588T20 12t-.587 1.413T18 14"
+              />
+            </svg>
+          </DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent
+              class="z-100 w-40 rounded-lg border-2 border-border bg-bg p-1 shadow-lg"
+              align="end"
+              :side-offset="4"
+            >
+              <DropdownMenuItem
+                class="flex cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-text data-[highlighted]:bg-surface"
+                @select="emit('edit-task')"
+              >
+                Edit task
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                class="flex cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-danger data-[highlighted]:bg-surface"
+                @select="isConfirmingDelete = true"
+              >
+                Delete task
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
+        <AlertDialogRoot v-model:open="isConfirmingDelete">
+          <AlertDialogPortal>
+            <AlertDialogOverlay class="fixed inset-0 z-100 bg-black/60" />
+            <AlertDialogContent
+              class="fixed top-1/2 left-1/2 z-100 flex w-100 max-w-[calc(100dvw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border-2 border-border bg-surface p-6 focus:outline-none"
+            >
+              <AlertDialogTitle class="text-xl font-bold">Delete this task?</AlertDialogTitle>
+              <AlertDialogDescription class="text-muted">
+                “{{ task.title }}” will be removed from the board. This cannot be undone.
+              </AlertDialogDescription>
+              <div class="flex flex-row justify-end gap-2">
+                <AlertDialogCancel
+                  class="rounded-lg border-2 border-border p-3 font-bold text-text hover:bg-bg"
+                >
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  class="rounded-lg border-2 border-danger bg-danger p-3 font-bold text-white hover:opacity-90"
+                  @click="emit('delete-task')"
+                >
+                  Delete
+                </AlertDialogAction>
+              </div>
+            </AlertDialogContent>
+          </AlertDialogPortal>
+        </AlertDialogRoot>
       </div>
     </div>
     <div class="flex flex-col gap-2 px-4 py-2">
@@ -74,13 +153,6 @@ defineProps<{ task: Task }>();
         </div>
         <div class="flex flex-row items-center gap-1">
           <UserAvatarList :user-ids="task.attributedUsersIds ?? []" />
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6">
-            <path d="M0 0h24v24H0z" fill="none" />
-            <path
-              fill="currentColor"
-              d="M18 11h-2q-.425 0-.712-.288T15 10t.288-.712T16 9h2V7q0-.425.288-.712T19 6t.713.288T20 7v2h2q.425 0 .713.288T23 10t-.288.713T22 11h-2v2q0 .425-.288.713T19 14t-.712-.288T18 13zm-11.825-.175Q5 9.65 5 8t1.175-2.825T9 4t2.825 1.175T13 8t-1.175 2.825T9 12t-2.825-1.175M1 18v-.8q0-.85.438-1.562T2.6 14.55q1.55-.775 3.15-1.162T9 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T17 17.2v.8q0 .825-.587 1.413T15 20H3q-.825 0-1.412-.587T1 18"
-            />
-          </svg>
         </div>
       </div>
     </div>

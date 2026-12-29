@@ -89,6 +89,25 @@ export function findMovedColumn(
 // Applies a remote task move: the task joins its destination column ordered by
 // the fixed-width position key (lexicographic order is numeric order). An
 // unknown task means this board never held it — a reconnect reloads anyway.
+// Content fields the trigger's `to` payload carries on a task update. Position
+// and column are handled by applyTaskMove; the rest refreshes the card.
+export interface TaskContentPatch {
+  id: number;
+  title: string;
+  priorityId: number;
+  description: string;
+  dueDate?: string;
+  tagsIds?: number[];
+  attributedUsersIds?: string[];
+}
+
+export function applyTaskContent(columns: TaskColumn[], patch: TaskContentPatch): TaskColumn[] {
+  return columns.map((column) => ({
+    ...column,
+    tasks: column.tasks.map((task) => (task.id === patch.id ? { ...task, ...patch } : task)),
+  }));
+}
+
 export function applyTaskMove(columns: TaskColumn[], move: TaskPositionPatch): TaskColumn[] {
   let moved: Task | undefined;
   const withoutMoved = columns.map((column) => {
