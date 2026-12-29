@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.15.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.0...v0.15.1) (2026-12-29)
+
+### Bug Fixes
+
+- **api:** ship the built contracts package in the docker image ([23049e1](https://github.com/SirEriTheRed/vite-plus-bastion/commit/23049e1da0ed12dadae62782cfcc2e455d473f03))
+- **tasks:** resolve the dragged card from the Sortable end event, not a diff guess ([2ce45fa](https://github.com/SirEriTheRed/vite-plus-bastion/commit/2ce45fa78f7be75a044b238bc73fbaddba69e0e6))
+- **tasks:** spell neighbor with the dictionary's US spelling ([f3380f3](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f3380f30287f3d2ef7b52bb8414535aff8296d15))
+
 # [0.15.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.14.0...v0.15.0) (2026-12-29)
 
 ### Features
