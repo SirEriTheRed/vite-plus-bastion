@@ -59,7 +59,7 @@ describe(resolveTaskMove, () => {
     });
   });
 
-  it('regression: names the dragged card, not the neighbour it slid past', () => {
+  it('regression: names the dragged card, not the neighbor it slid past', () => {
     expect.hasAssertions();
 
     // Todo -> Backlog drop-at-end with one card crossed in flat order: a

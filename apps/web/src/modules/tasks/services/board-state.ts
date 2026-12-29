@@ -60,7 +60,7 @@ export function snapshotBoard(columns: TaskColumn[]): BoardSnapshot {
 }
 
 // The dragged task is the one at oldIndex in its source column before the
-// drag — no diff guessing, since crossing exactly one neighbour in flat
+// drag — no diff guessing, since crossing exactly one neighbor in flat
 // order makes a before/after diff ambiguous (it names the wrong card).
 export function resolveTaskMove(
   before: BoardSnapshot,
