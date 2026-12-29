@@ -11,7 +11,7 @@ import TaskCard from './TaskCard.vue';
 defineProps<{ column: TaskColumn }>();
 const emit = defineEmits<{
   'drag-start': [];
-  'drag-end': [];
+  'drag-end': [event: { oldIndex: number | null | undefined }];
   'add-task': [];
   'edit-task': [taskId: number];
   'delete-task': [taskId: number];
@@ -68,7 +68,7 @@ const emit = defineEmits<{
       ghostClass="ghost"
       easing="ease-in-out"
       @start="emit('drag-start')"
-      @end="emit('drag-end')"
+      @end="emit('drag-end', $event)"
     >
       <TaskCard
         v-for="task in column.tasks"

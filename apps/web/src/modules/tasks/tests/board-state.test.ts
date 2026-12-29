@@ -9,8 +9,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTaskContent,
   applyTaskMove,
-  findMovedColumn,
-  findMovedTask,
+  resolveColumnMove,
+  resolveTaskMove,
   snapshotBoard,
 } from '../services/board-state';
 
@@ -22,14 +22,16 @@ function buildColumn(id: number, tasks: Task[]): TaskColumn {
   return { id, title: `Column ${id}`, position: id, tasks };
 }
 
-describe(findMovedTask, () => {
+describe(resolveTaskMove, () => {
   it('locates a reorder inside one column', () => {
     expect.hasAssertions();
 
     const before = [buildColumn(1, [buildTask(1, 'a'), buildTask(2, 'b'), buildTask(3, 'c')])];
     const after = [buildColumn(1, [buildTask(1, 'a'), buildTask(3, 'c'), buildTask(2, 'b')])];
 
-    expect(findMovedTask(snapshotBoard(before), snapshotBoard(after))).toStrictEqual({
+    expect(
+      resolveTaskMove(snapshotBoard(before), snapshotBoard(after), 1, { oldIndex: 1 })
+    ).toStrictEqual({
       taskId: 2,
       columnId: 1,
       afterId: 3,
@@ -48,41 +50,78 @@ describe(findMovedTask, () => {
       buildColumn(2, [buildTask(3, 'c'), buildTask(1, 'a')]),
     ];
 
-    expect(findMovedTask(snapshotBoard(before), snapshotBoard(after))).toStrictEqual({
+    expect(
+      resolveTaskMove(snapshotBoard(before), snapshotBoard(after), 1, { oldIndex: 0 })
+    ).toStrictEqual({
       taskId: 1,
       columnId: 2,
       afterId: 3,
     });
   });
 
-  it('reports no move when the board is unchanged', () => {
+  it('regression: names the dragged card, not the neighbour it slid past', () => {
+    expect.hasAssertions();
+
+    // Todo -> Backlog drop-at-end with one card crossed in flat order: a
+    // before/after diff alone cannot tell card 1 from card 2 — oldIndex can
+    const before = [
+      buildColumn(2, [buildTask(6, 'a'), buildTask(2, 'b')]),
+      buildColumn(1, [buildTask(7, 'c'), buildTask(1, 'd')]),
+    ];
+    const after = [
+      buildColumn(2, [buildTask(6, 'a'), buildTask(2, 'b'), buildTask(1, 'd')]),
+      buildColumn(1, [buildTask(7, 'c')]),
+    ];
+
+    expect(
+      resolveTaskMove(snapshotBoard(before), snapshotBoard(after), 1, { oldIndex: 1 })
+    ).toStrictEqual({
+      taskId: 1,
+      columnId: 2,
+      afterId: 2,
+    });
+  });
+
+  it('sends no move when the dragged slot no longer resolves', () => {
     expect.hasAssertions();
 
     const board = [buildColumn(1, [buildTask(1, 'a'), buildTask(2, 'b')])];
 
-    expect(findMovedTask(snapshotBoard(board), snapshotBoard(board))).toBeUndefined();
+    expect(
+      resolveTaskMove(snapshotBoard(board), snapshotBoard(board), 1, { oldIndex: null })
+    ).toBeUndefined();
+    expect(
+      resolveTaskMove(snapshotBoard(board), snapshotBoard(board), 1, { oldIndex: undefined })
+    ).toBeUndefined();
+    expect(
+      resolveTaskMove(snapshotBoard(board), snapshotBoard(board), 99, { oldIndex: 0 })
+    ).toBeUndefined();
   });
 });
 
-describe(findMovedColumn, () => {
+describe(resolveColumnMove, () => {
   it('locates a column drag and names the column above it', () => {
     expect.hasAssertions();
 
     const before = [buildColumn(1, []), buildColumn(2, []), buildColumn(3, [])];
     const after = [buildColumn(2, []), buildColumn(1, []), buildColumn(3, [])];
 
-    expect(findMovedColumn(snapshotBoard(before), snapshotBoard(after))).toStrictEqual({
+    expect(
+      resolveColumnMove(snapshotBoard(before), snapshotBoard(after), { oldIndex: 0 })
+    ).toStrictEqual({
       columnId: 1,
       afterId: 2,
     });
   });
 
-  it('reports no move when the columns keep their order', () => {
+  it('sends no move when the columns keep their order', () => {
     expect.hasAssertions();
 
     const board = [buildColumn(1, []), buildColumn(2, [])];
 
-    expect(findMovedColumn(snapshotBoard(board), snapshotBoard(board))).toBeUndefined();
+    expect(
+      resolveColumnMove(snapshotBoard(board), snapshotBoard(board), { oldIndex: 0 })
+    ).toBeUndefined();
   });
 });
 
