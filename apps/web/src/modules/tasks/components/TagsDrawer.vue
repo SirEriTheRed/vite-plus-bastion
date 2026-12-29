@@ -201,10 +201,10 @@ async function confirmDelete(): Promise<void> {
   >
     <DrawerVirtualKeyboardProvider>
       <DrawerPortal>
-        <DrawerOverlay class="fixed inset-0 z-100 bg-black/60" />
+        <DrawerOverlay class="fixed inset-0 z-110 bg-black/60" />
         <DrawerViewport>
           <DrawerContent
-            class="drawer-sheet fixed z-100 flex max-h-[95dvh] flex-col gap-4 border-2 border-border bg-surface focus:outline-none max-md:inset-x-0 max-md:bottom-0 max-md:w-full max-md:rounded-t-2xl max-md:rounded-b-none max-md:border-b-0 max-md:p-6 max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px)+var(--drawer-keyboard-inset,0px))] md:top-1/2 md:left-1/2 md:w-160 md:max-w-[calc(100dvw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:p-6"
+            class="drawer-sheet fixed z-110 flex max-h-[95dvh] flex-col gap-4 border-2 border-border bg-surface focus:outline-none max-md:inset-x-0 max-md:bottom-0 max-md:w-full max-md:rounded-t-2xl max-md:rounded-b-none max-md:border-b-0 max-md:p-6 max-md:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px)+var(--drawer-keyboard-inset,0px))] md:top-1/2 md:left-1/2 md:w-160 md:max-w-[calc(100dvw-2rem)] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:p-6"
           >
             <DrawerHandle
               class="mx-auto mb-1 h-1.5 w-10 rounded-full bg-border max-md:block md:hidden"
@@ -285,9 +285,9 @@ async function confirmDelete(): Promise<void> {
               @update:open="(value) => (value ? undefined : (isDeleteDialogOpen = false))"
             >
               <AlertDialogPortal>
-                <AlertDialogOverlay class="fixed inset-0 z-100 bg-black/60" />
+                <AlertDialogOverlay class="fixed inset-0 z-120 bg-black/60" />
                 <AlertDialogContent
-                  class="fixed top-1/2 left-1/2 z-100 flex w-100 max-w-[calc(100dvw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border-2 border-border bg-surface p-6 focus:outline-none"
+                  class="fixed top-1/2 left-1/2 z-120 flex w-100 max-w-[calc(100dvw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-2xl border-2 border-border bg-surface p-6 focus:outline-none"
                 >
                   <AlertDialogTitle class="text-xl font-bold">Delete this tag?</AlertDialogTitle>
                   <AlertDialogDescription class="text-muted">
