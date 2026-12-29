@@ -27,6 +27,7 @@ import {
   snapshotBoard,
 } from '../services/board-state';
 import type { BoardSnapshot, DragEndEvent } from '../services/board-state';
+import { createEventId } from '../services/event-id';
 import { fetchPriorities } from '../services/priorities-api.service';
 import { updateProjectColumnPosition } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
@@ -110,7 +111,7 @@ async function handleTaskDragEnd(sourceColumnId: number, event: DragEndEvent): P
   if (!move) {
     return;
   }
-  const eventId = crypto.randomUUID();
+  const eventId = createEventId();
   // remembered before the request: the echo can beat the response
   boardSync?.rememberEvent(eventId);
   updateTaskPosition(move.taskId, {
@@ -138,7 +139,7 @@ async function handleColumnDragEnd(event: DragEndEvent): Promise<void> {
   if (!move) {
     return;
   }
-  const eventId = crypto.randomUUID();
+  const eventId = createEventId();
   boardSync?.rememberEvent(eventId);
   updateProjectColumnPosition(move.columnId, {
     projectId: DEFAULT_PROJECT_ID,
@@ -240,7 +241,7 @@ function handleTaskSaved(updatedTask: Task): void {
 }
 
 function handleDeleteTask(taskId: number): void {
-  const eventId = crypto.randomUUID();
+  const eventId = createEventId();
   boardSync?.rememberEvent(eventId);
   columns.value = columns.value.map((column) => ({
     ...column,
