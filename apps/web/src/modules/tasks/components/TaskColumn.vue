@@ -72,7 +72,7 @@ const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: 
         (reka pattern): the dropdown closes, the alert opens -->
         <DropdownMenuRoot>
           <DropdownMenuTrigger
-            class="flex size-8 items-center justify-center rounded-md text-muted hover:bg-bg hover:text-text"
+            class="flex size-10 items-center justify-center rounded-md text-muted hover:bg-bg hover:text-text"
             aria-label="Column actions"
             @pointerdown.stop
           >
