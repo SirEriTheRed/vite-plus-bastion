@@ -770,12 +770,12 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
       const response = await app.inject({
         method: 'POST',
         url: '/api/project-columns',
-        payload: { projectId: fixture.projectId, title: 'Nouvelle colonne', eventId },
+        payload: { projectId: fixture.projectId, title: 'New column', eventId },
       });
 
       expect(response.statusCode).toBe(201);
       expect(response.json()).toMatchObject({
-        title: 'Nouvelle colonne',
+        title: 'New column',
         position: 2,
         tasks: [],
       });
@@ -787,7 +787,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         entity: 'project_columns',
         project: fixture.projectId,
         event: eventId,
-        to: { title: 'Nouvelle colonne', position: 2 },
+        to: { title: 'New column', position: 2 },
       });
 
       const invalid = await Promise.all([

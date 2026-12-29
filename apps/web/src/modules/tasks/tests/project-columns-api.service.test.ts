@@ -27,14 +27,14 @@ describe(createProjectColumn, () => {
   it('posts the body and returns the created column', async () => {
     expect.hasAssertions();
 
-    const createdColumn = { id: 8, title: 'Nouvelle colonne', position: 5, tasks: [] };
+    const createdColumn = { id: 8, title: 'New column', position: 5, tasks: [] };
     const fetchMock = vi
       .fn<(url: string, options?: RequestInit) => Promise<Response>>()
       .mockResolvedValue(createResponse(true, createdColumn));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(
-      createProjectColumn({ projectId: 1, title: 'Nouvelle colonne', eventId: 'event-1' })
+      createProjectColumn({ projectId: 1, title: 'New column', eventId: 'event-1' })
     ).resolves.toStrictEqual(createdColumn);
 
     const [calledUrl, callOptions] = fetchMock.mock.calls[0] ?? [];

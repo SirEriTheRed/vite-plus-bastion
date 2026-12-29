@@ -311,7 +311,7 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
 
   // 6.3 column creation: position = last + 1 lands the column at the board's
   // right edge. The trigger broadcasts an `insert` carrying title/position in
-  // `to`, so every connected client refetches and sees it.
+  // `to`, so every connected client adds it.
   fastify.post(
     '/api/project-columns',
     {
