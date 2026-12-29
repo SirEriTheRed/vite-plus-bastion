@@ -315,7 +315,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         url: '/api/tasks',
         payload: {
           columnId: fixture.columnId,
-          title: 'Nouvelle carte',
+          title: 'New card',
           description: 'created by the e2e test',
           priorityId: 2,
           eventId,
@@ -327,7 +327,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
 
       expect(response.statusCode).toBe(201);
       expect(response.json()).toMatchObject({
-        title: 'Nouvelle carte',
+        title: 'New card',
         priorityId: 2,
         dueDate: '2026-12-30',
         position: '500000500000000',
@@ -340,7 +340,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
         entity: 'tasks',
         project: fixture.projectId,
         event: eventId,
-        to: { title: 'Nouvelle carte', columnId: fixture.columnId },
+        to: { title: 'New card', columnId: fixture.columnId },
       });
     } finally {
       listener?.stop();
