@@ -311,47 +311,42 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <VueDraggable
-    v-model="columns"
-    class="flex h-fit w-full flex-col gap-4 overflow-scroll p-6 md:flex-row"
-    :animation="150"
-    :force-fallback="true"
-    fallback-class="is-dragged"
-    ghostClass="ghost"
-    easing="ease-in-out"
-    tag="div"
-    @start="handleColumnDragStart"
-    @end="handleColumnDragEnd"
-  >
-    <TaskColumn
-      v-for="column in columns"
-      :key="column.id"
-      :column="column"
-      @drag-start="handleTaskDragStart"
-      @drag-end="handleTaskDragEnd(column.id, $event)"
-      @add-task="handleAddTask(column.id)"
-      @edit-column="handleEditColumn(column.id)"
-      @delete-column="handleDeleteColumn(column.id)"
-      @edit-task="handleEditTask"
-      @delete-task="handleDeleteTask"
-    />
-  </VueDraggable>
-  <button
-    class="flex h-fit min-w-fit flex-row items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-surface/50 p-4 text-lg font-bold text-muted hover:border-accent hover:text-text"
-    type="button"
-    aria-label="Add a column"
-    @pointerdown.stop
-    @click="handleAddColumn"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-8">
-      <path d="M0 0h24v24H0z" fill="none" />
-      <path
-        fill="currentColor"
-        d="M11 13H6q-.425 0-.712-.288T5 12t.288-.712T6 11h5V6q0-.425.288-.712T12 5t.713.288T13 6v5h5q.425 0 .713.288T19 12t-.288.713T18 13h-5v5q0 .425-.288.713T12 19t-.712-.288T11 18z"
+  <div class="flex flex-col md:flex-row">
+    <VueDraggable
+      v-model="columns"
+      class="flex h-fit min-w-0 flex-1 flex-col gap-4 overflow-scroll p-6 md:flex-row"
+      :animation="150"
+      :force-fallback="true"
+      fallback-class="is-dragged"
+      ghostClass="ghost"
+      easing="ease-in-out"
+      tag="div"
+      @start="handleColumnDragStart"
+      @end="handleColumnDragEnd"
+    >
+      <TaskColumn
+        v-for="column in columns"
+        :key="column.id"
+        :column="column"
+        @drag-start="handleTaskDragStart"
+        @drag-end="handleTaskDragEnd(column.id, $event)"
+        @add-task="handleAddTask(column.id)"
+        @edit-column="handleEditColumn(column.id)"
+        @delete-column="handleDeleteColumn(column.id)"
+        @edit-task="handleEditTask"
+        @delete-task="handleDeleteTask"
       />
-    </svg>
-    Add a column
-  </button>
+    </VueDraggable>
+    <button
+      class="flex flex-row items-center gap-2 self-end p-6 text-lg font-bold text-muted hover:text-text md:self-start md:pt-14"
+      type="button"
+      aria-label="Add a column"
+      @pointerdown.stop
+      @click="handleAddColumn"
+    >
+      + Add a column
+    </button>
+  </div>
   <CreateTaskModal
     :open="isCreateModalOpen"
     :column-id="createModalColumnId ?? columns[0]?.id ?? 0"
