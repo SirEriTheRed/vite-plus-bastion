@@ -20,10 +20,10 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui';
-import type { TaskColumn } from '@vite-bastion/contracts';
+import type { Tag, TaskColumn } from '@vite-bastion/contracts';
 import TaskCard from './TaskCard.vue';
 
-defineProps<{ column: TaskColumn }>();
+defineProps<{ column: TaskColumn; tags: Tag[] }>();
 const emit = defineEmits<{
   'drag-start': [];
   'drag-end': [event: { oldIndex: number | null | undefined }];
@@ -154,6 +154,7 @@ const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: 
         v-for="task in column.tasks"
         :key="task.id"
         :task="task"
+        :tags="tags"
         @edit-task="emit('edit-task', task.id)"
         @delete-task="emit('delete-task', task.id)"
       />

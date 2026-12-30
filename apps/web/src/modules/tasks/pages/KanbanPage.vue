@@ -342,6 +342,13 @@ function handleDeleteColumn(columnId: number): void {
 
 onMounted(() => {
   fetchBoard();
+  // the card chips resolve from this list, so it must exist before the first
+  // render of the columns; realtime refreshes it on every tag change
+  fetchTags()
+    .then((list) => (tags.value = list))
+    .catch(() => {
+      // the board may run without an api yet; chips stay hidden
+    });
   // every (re)connect refetches the whole board: notifications sent while the
   // socket was down were not queued, the refetch is what closes the gap
   boardSync = useBoardSync({
@@ -374,6 +381,7 @@ onUnmounted(() => {
         v-for="column in columns"
         :key="column.id"
         :column="column"
+        :tags="tags"
         @drag-start="handleTaskDragStart"
         @drag-end="handleTaskDragEnd(column.id, $event)"
         @add-task="handleAddTask(column.id)"

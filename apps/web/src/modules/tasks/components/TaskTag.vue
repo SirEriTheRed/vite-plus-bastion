@@ -4,24 +4,15 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed } from 'vue';
 
-import { fetchTag } from '../services/tags-api.service';
 import type { Tag } from '@vite-bastion/contracts';
 
-const props = defineProps<{ tagId: number }>();
+// resolved from the board's shared tag list, which realtime refreshes:
+// a renamed or deleted tag updates every chip without a refetch
+const props = defineProps<{ tagId: number; tags: Tag[] }>();
 
-const tag = ref<Tag>();
-
-onMounted(() => {
-  fetchTag(props.tagId)
-    .then((data) => {
-      tag.value = data;
-    })
-    .catch(() => {
-      // placeholder data may be missing; the tag stays hidden
-    });
-});
+const tag = computed(() => props.tags.find((candidate) => candidate.id === props.tagId));
 </script>
 
 <template>
