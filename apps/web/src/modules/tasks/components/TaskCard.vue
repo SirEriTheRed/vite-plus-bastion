@@ -21,13 +21,13 @@ import {
 } from 'reka-ui';
 
 import { UserAvatarList } from '../../../shared/users';
-import type { Task } from '@vite-bastion/contracts';
+import type { Tag, Task } from '@vite-bastion/contracts';
 
 import SubTaskProgress from './SubTaskProgress.vue';
 import TaskPriority from './TaskPriority.vue';
 import TaskTag from './TaskTag.vue';
 
-defineProps<{ task: Task }>();
+defineProps<{ task: Task; tags: Tag[] }>();
 const emit = defineEmits<{ 'edit-task': []; 'delete-task': [] }>();
 
 const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: false });
@@ -117,7 +117,7 @@ const isConfirmingDelete = defineModel<boolean>('confirming-delete', { default: 
     <div class="flex flex-col gap-2 px-4 py-2">
       <p class="font-light text-muted">{{ task.description }}</p>
       <ul class="flex flex-row flex-wrap gap-1">
-        <TaskTag v-for="tagId in task.tagsIds" :key="tagId" :tag-id="tagId" />
+        <TaskTag v-for="tagId in task.tagsIds" :key="tagId" :tag-id="tagId" :tags="tags" />
       </ul>
       <div
         class="flex flex-row flex-wrap items-center justify-between gap-4 border-t-2 border-border pt-2 text-muted"
