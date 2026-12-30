@@ -10,3 +10,4 @@
 
 - [addBoardClient](functions/addBoardClient.md)
 - [handleBoardEvent](functions/handleBoardEvent.md)
+- [handleBoardEventToAll](functions/handleBoardEventToAll.md)
