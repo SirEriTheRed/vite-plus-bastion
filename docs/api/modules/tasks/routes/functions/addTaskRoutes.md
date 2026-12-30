@@ -8,7 +8,7 @@
 
 > **addTaskRoutes**(`fastify`): `void`
 
-Defined in: [apps/api/src/modules/tasks/routes.ts:91](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/routes.ts#L91)
+Defined in: [apps/api/src/modules/tasks/routes.ts:95](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/tasks/routes.ts#L95)
 
 ## Parameters
 

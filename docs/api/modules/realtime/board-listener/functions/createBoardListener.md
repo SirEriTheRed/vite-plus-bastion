@@ -8,7 +8,7 @@
 
 > **createBoardListener**(`database`, `logger`): `object`
 
-Defined in: [apps/api/src/modules/realtime/board-listener.ts:32](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/realtime/board-listener.ts#L32)
+Defined in: [apps/api/src/modules/realtime/board-listener.ts:47](https://github.com/SirEriTheRed/vite-plus-bastion/blob/main/apps/api/src/modules/realtime/board-listener.ts#L47)
 
 ## Parameters
 

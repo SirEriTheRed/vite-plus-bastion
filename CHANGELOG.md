@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.17.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.16.0...v0.17.0) (2026-12-30)
+
+### Bug Fixes
+
+- **web:** show the task tags as read-only pills in the edit drawer ([f9d1221](https://github.com/SirEriTheRed/vite-plus-bastion/commit/f9d1221925bab6348f17a1670643cd8030dec2da))
+- **web:** stack the manage-tags drawer above the drawer it was opened from ([739f5d5](https://github.com/SirEriTheRed/vite-plus-bastion/commit/739f5d50daf9ff9c9f0d4cc8094fe89a0fa5427c))
+- **web:** style the tag chips and toggles like the priority pill ([2ed55d7](https://github.com/SirEriTheRed/vite-plus-bastion/commit/2ed55d716f5ef98ad181e84d537c6e7718384499))
+- **web:** toggle tags in the edit drawer and auto-assign tags created from Manage ([99738c5](https://github.com/SirEriTheRed/vite-plus-bastion/commit/99738c5a3161f6bdb1a3f4682b1c97f39a88bfe6))
+
+### Features
+
+- **api:** tag creation, rename and deletion with realtime broadcast ([714f4c3](https://github.com/SirEriTheRed/vite-plus-bastion/commit/714f4c3b5425da1a163efbac3d8a17c3f762669a))
+- **web:** manage tags from the task forms with a tags drawer ([dcbe72e](https://github.com/SirEriTheRed/vite-plus-bastion/commit/dcbe72e5e47c19f025e35484bad204b953951ee1))
+
 # [0.16.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.15.2...v0.16.0) (2026-12-29)
 
 ### Bug Fixes
