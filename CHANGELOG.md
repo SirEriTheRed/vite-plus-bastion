@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.17.1](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.17.0...v0.17.1) (2026-12-30)
+
+### Bug Fixes
+
+- **web:** resolve card tag chips from the shared realtime-refreshed list ([3af6a3a](https://github.com/SirEriTheRed/vite-plus-bastion/commit/3af6a3a73c84863fdf42ed0ccec959633127da19))
+
 # [0.17.0](https://github.com/SirEriTheRed/vite-plus-bastion/compare/v0.16.0...v0.17.0) (2026-12-30)
 
 ### Bug Fixes
