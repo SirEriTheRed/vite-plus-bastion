@@ -83,6 +83,7 @@ const description = ref('');
 const priorityId = ref<number>();
 // null = no due date; the DatePicker emits undefined on clear, coerced back
 const dueDate = shallowRef<DateValue | null>(null);
+const selectedTagsIds = ref<number[]>([]);
 const selectedUsersIds = ref<string[]>([]);
 const isSubmitting = ref(false);
 
@@ -103,6 +104,7 @@ watch(
           Number(props.task.dueDate.slice(8, 10))
         )
       : null;
+    selectedTagsIds.value = [...(props.task.tagsIds ?? [])];
     selectedUsersIds.value = [...(props.task.attributedUsersIds ?? [])];
   },
   { immediate: true }
@@ -117,11 +119,9 @@ const selectedUsers = computed(() =>
   props.users.filter((user) => selectedUsersIds.value.includes(user.id))
 );
 
-// unknown ids (deleted tags) stay out of the pills
-const taskTags = computed(() =>
-  (props.task.tagsIds ?? [])
-    .map((tagId) => props.tags.find((tag) => tag.id === tagId))
-    .filter((tag): tag is Tag => tag !== undefined)
+// ids of tags deleted while the form was open never reach the server
+const assignedTagsIds = computed(() =>
+  selectedTagsIds.value.filter((tagId) => props.tags.some((tag) => tag.id === tagId))
 );
 
 function handleDueDateChange(value: DateValue | undefined): void {
@@ -143,9 +143,9 @@ async function handleSubmit(): Promise<void> {
       priorityId: priorityId.value as number,
       eventId,
       ...(dueDateWire.value ? { dueDate: dueDateWire.value } : {}),
-      ...(props.task.tagsIds && props.task.tagsIds.length > 0
-        ? { tagsIds: props.task.tagsIds }
-        : {}),
+      // always send the selection: empty clears the task, the filter drops
+      // ids of tags deleted while the form was open
+      tagsIds: assignedTagsIds.value,
       ...(selectedUsersIds.value.length > 0 ? { attributedUsersIds: selectedUsersIds.value } : {}),
     };
     const task = await updateTaskContent(props.task.id, body);
@@ -409,21 +409,26 @@ async function handleSubmit(): Promise<void> {
                     Manage
                   </button>
                 </div>
-                <!-- the task's tags, read-only: same pill as the priority badge
-                on the card, clicking does nothing -->
                 <div class="flex flex-row flex-wrap gap-2">
-                  <div
-                    v-for="tag in taskTags"
+                  <button
+                    v-for="tag in tags"
                     :key="tag.id"
-                    class="flex h-fit w-fit flex-row rounded-lg border-2 px-1"
+                    type="button"
+                    class="flex h-fit w-fit flex-row items-center gap-1 rounded-lg border-2 px-2 py-1"
+                    :class="selectedTagsIds.includes(tag.id) ? 'font-bold' : 'border-border'"
                     :style="{
                       color: tag.color,
                       borderColor: tag.color,
                       backgroundColor: `color-mix(in srgb, ${tag.color} 20%, transparent)`,
                     }"
+                    @click="
+                      selectedTagsIds = selectedTagsIds.includes(tag.id)
+                        ? selectedTagsIds.filter((id) => id !== tag.id)
+                        : [...selectedTagsIds, tag.id]
+                    "
                   >
-                    {{ tag.label }}
-                  </div>
+                    {{ selectedTagsIds.includes(tag.id) ? '✓ ' : '' }}{{ tag.label }}
+                  </button>
                 </div>
               </FieldRoot>
 

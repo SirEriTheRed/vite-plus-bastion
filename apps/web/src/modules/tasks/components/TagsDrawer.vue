@@ -47,6 +47,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   changed: [];
+  // a tag was just created — the parent can assign it to the task being edited
+  created: [tag: Tag];
   close: [];
 }>();
 
@@ -116,7 +118,7 @@ function handleTagAdded(payload: Tag): void {
         ? chips.value.map((tag) => (isPendingPayload(tag, payload) ? created : tag))
         : [...chips.value, created];
       errorMessage.value = '';
-      emit('changed');
+      emit('created', created);
     })
     .catch(() => {
       chips.value = chips.value.filter((tag) => !isPendingPayload(tag, payload));

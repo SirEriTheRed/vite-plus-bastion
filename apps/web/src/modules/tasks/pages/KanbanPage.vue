@@ -37,7 +37,7 @@ import {
 } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
 import { fetchTags } from '../services/tags-api.service';
-import { deleteTask, updateTaskPosition } from '../services/tasks-api.service';
+import { deleteTask, updateTaskContent, updateTaskPosition } from '../services/tasks-api.service';
 import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
@@ -274,6 +274,35 @@ function refreshTags(): void {
   fetchBoard();
 }
 
+async function handleTagCreated(tag: Tag): Promise<void> {
+  fetchTags()
+    .then((list) => (tags.value = list))
+    .catch(() => {});
+  const task = editedTask.value;
+  if (!isEditDrawerOpen.value || task === undefined) {
+    return;
+  }
+  // a tag created from the task's own Manage goes straight onto that task
+  const eventId = createEventId();
+  boardSync?.rememberEvent(eventId);
+  const updated = await updateTaskContent(task.id, {
+    title: task.title,
+    description: task.description,
+    priorityId: task.priorityId,
+    eventId,
+    tagsIds: [...(task.tagsIds ?? []), tag.id],
+    ...(task.dueDate ? { dueDate: task.dueDate } : {}),
+    ...(task.attributedUsersIds ? { attributedUsersIds: task.attributedUsersIds } : {}),
+  }).catch(() => undefined);
+  if (updated === undefined) {
+    return;
+  }
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.map((item) => (item.id === updated.id ? updated : item)),
+  }));
+}
+
 // ── create/rename/delete column ───────────────────────────────────────────
 const isColumnDrawerOpen = ref(false);
 const renamedColumnId = ref<number | null>(null);
@@ -411,6 +440,7 @@ onUnmounted(() => {
     :tags="tags"
     :remember-event="boardSync?.rememberEvent ?? (() => {})"
     @changed="refreshTags"
+    @created="handleTagCreated"
     @close="isTagsDrawerOpen = false"
   />
 </template>
