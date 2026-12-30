@@ -5,7 +5,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createTag, deleteTag, updateTag } from '../services/tags-api.service';
+import { createTag, deleteTag, fetchTag, fetchTags, updateTag } from '../services/tags-api.service';
 
 function createResponse(ok: boolean, body: unknown): Response {
   return {
@@ -112,5 +112,63 @@ describe(deleteTag, () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
 
     await expect(deleteTag(4, 'event-1')).rejects.toThrow('Failed to delete tag: 500');
+  });
+});
+
+describe(fetchTags, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns the whole list', async () => {
+    expect.hasAssertions();
+
+    const list = [{ id: 1, label: 'frontend', color: '#2563eb' }];
+    const fetchMock = vi
+      .fn<(url: string) => Promise<Response>>()
+      .mockResolvedValue(createResponse(true, list));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(fetchTags()).resolves.toStrictEqual(list);
+    expect(fetchMock.mock.calls[0]?.[0]?.endsWith('/api/tags')).toBe(true);
+  });
+
+  it('throws on an unsuccessful response', async () => {
+    expect.hasAssertions();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
+
+    await expect(fetchTags()).rejects.toThrow('Failed to fetch tags: 500');
+  });
+});
+
+describe(fetchTag, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('finds the tag in the list response', async () => {
+    expect.hasAssertions();
+
+    const tag = { id: 4, label: 'backend', color: '#16a34a' };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(true, [tag])));
+
+    await expect(fetchTag(4)).resolves.toStrictEqual(tag);
+  });
+
+  it('throws when the tag is not in the list', async () => {
+    expect.hasAssertions();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(true, [])));
+
+    await expect(fetchTag(9)).rejects.toThrow('tag not found: 9');
+  });
+
+  it('throws on an unsuccessful response', async () => {
+    expect.hasAssertions();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
+
+    await expect(fetchTag(9)).rejects.toThrow('Failed to fetch tag: 500');
   });
 });

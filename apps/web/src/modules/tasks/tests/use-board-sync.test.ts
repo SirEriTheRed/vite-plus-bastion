@@ -162,6 +162,23 @@ describe(useBoardSync, () => {
     vi.unstubAllGlobals();
   });
 
+  // tags are global: their notification carries no project and every board
+  // must apply it
+  it('delivers notifications without a project', () => {
+    expect.hasAssertions();
+
+    const onEvent = vi.fn<(change: BoardChangeEvent) => void>();
+    const sync = createSync(() => undefined, onEvent);
+
+    getLatestSocket().dispatch('message', { data: buildBoardEvent({ project: null }) });
+
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(onEvent).toHaveBeenCalledWith(expect.objectContaining({ project: null }));
+
+    sync.close();
+    vi.unstubAllGlobals();
+  });
+
   it('forgets old event ids once the memory cap is reached', () => {
     expect.hasAssertions();
 
