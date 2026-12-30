@@ -6,7 +6,7 @@
 import type { FastifyBaseLogger } from 'fastify';
 import type { Notification, Pool, PoolClient } from 'pg';
 
-import { handleBoardEvent } from './board-hub.js';
+import { handleBoardEvent, handleBoardEventToAll } from './board-hub.js';
 
 // must match the channel the migration 0003 triggers notify on
 const BOARD_CHANNEL = 'board_changed';
@@ -21,6 +21,21 @@ function parseProjectId(payload: string): number | null {
     }
     const project = (parsed as { project?: unknown }).project;
     return typeof project === 'number' ? project : null;
+  } catch {
+    return null;
+  }
+}
+
+// The entity of a notification without a project: only tags are global, so
+// this is what tells a project-less payload apart from malformed input.
+function parseEntity(payload: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(payload);
+    if (typeof parsed !== 'object' || parsed === null) {
+      return null;
+    }
+    const entity = (parsed as { entity?: unknown }).entity;
+    return typeof entity === 'string' ? entity : null;
   } catch {
     return null;
   }
@@ -96,6 +111,8 @@ export function createBoardListener(
       const projectId = parseProjectId(notification.payload);
       if (projectId !== null) {
         handleBoardEvent(projectId, notification.payload);
+      } else if (parseEntity(notification.payload) === 'tags') {
+        handleBoardEventToAll(notification.payload);
       }
     }
 

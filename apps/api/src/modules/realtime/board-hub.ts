@@ -59,3 +59,10 @@ export function handleBoardEvent(projectId: number, payload: string): void {
     }
   }
 }
+
+// Global changes (tags) belong to no project room: every board hears them.
+export function handleBoardEventToAll(payload: string): void {
+  for (const projectId of projectRooms.keys()) {
+    handleBoardEvent(projectId, payload);
+  }
+}

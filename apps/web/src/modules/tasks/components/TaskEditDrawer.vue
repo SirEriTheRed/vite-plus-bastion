@@ -74,6 +74,7 @@ const emit = defineEmits<{
   saved: [task: Task];
   error: [message: string];
   close: [];
+  'manage-tags': [];
 }>();
 
 // ── form state, prefilled from the task ────────────────────────────────────
@@ -118,6 +119,11 @@ const selectedUsers = computed(() =>
   props.users.filter((user) => selectedUsersIds.value.includes(user.id))
 );
 
+// ids of tags deleted while the form was open never reach the server
+const assignedTagsIds = computed(() =>
+  selectedTagsIds.value.filter((tagId) => props.tags.some((tag) => tag.id === tagId))
+);
+
 function handleDueDateChange(value: DateValue | undefined): void {
   dueDate.value = value ?? null;
 }
@@ -137,7 +143,9 @@ async function handleSubmit(): Promise<void> {
       priorityId: priorityId.value as number,
       eventId,
       ...(dueDateWire.value ? { dueDate: dueDateWire.value } : {}),
-      ...(selectedTagsIds.value.length > 0 ? { tagsIds: selectedTagsIds.value } : {}),
+      // always send the selection: empty clears the task, the filter drops
+      // ids of tags deleted while the form was open
+      tagsIds: assignedTagsIds.value,
       ...(selectedUsersIds.value.length > 0 ? { attributedUsersIds: selectedUsersIds.value } : {}),
     };
     const task = await updateTaskContent(props.task.id, body);
@@ -391,26 +399,35 @@ async function handleSubmit(): Promise<void> {
               </FieldRoot>
 
               <FieldRoot name="tags">
-                <FieldLabel class="flex flex-col gap-1 text-lg font-semibold">Tags</FieldLabel>
+                <div class="flex flex-row items-center justify-between">
+                  <FieldLabel class="text-lg font-semibold">Tags</FieldLabel>
+                  <button
+                    type="button"
+                    class="text-sm font-semibold text-accent hover:underline"
+                    @click="emit('manage-tags')"
+                  >
+                    Manage
+                  </button>
+                </div>
                 <div class="flex flex-row flex-wrap gap-2">
                   <button
                     v-for="tag in tags"
                     :key="tag.id"
                     type="button"
-                    class="flex flex-row items-center gap-1 rounded-lg border-2 px-2 py-1"
-                    :class="
-                      selectedTagsIds.includes(tag.id)
-                        ? 'border-transparent font-bold'
-                        : 'border-border'
-                    "
-                    :style="selectedTagsIds.includes(tag.id) ? { backgroundColor: tag.color } : {}"
+                    class="flex h-fit w-fit flex-row items-center gap-1 rounded-lg border-2 px-2 py-1"
+                    :class="selectedTagsIds.includes(tag.id) ? 'font-bold' : 'border-border'"
+                    :style="{
+                      color: tag.color,
+                      borderColor: tag.color,
+                      backgroundColor: `color-mix(in srgb, ${tag.color} 20%, transparent)`,
+                    }"
                     @click="
                       selectedTagsIds = selectedTagsIds.includes(tag.id)
                         ? selectedTagsIds.filter((id) => id !== tag.id)
                         : [...selectedTagsIds, tag.id]
                     "
                   >
-                    {{ tag.label }}
+                    {{ selectedTagsIds.includes(tag.id) ? '✓ ' : '' }}{{ tag.label }}
                   </button>
                 </div>
               </FieldRoot>

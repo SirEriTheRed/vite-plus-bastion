@@ -16,6 +16,7 @@ import type {
 } from '@vite-bastion/contracts';
 import ColumnDrawer from '../components/ColumnDrawer.vue';
 import CreateTaskModal from '../components/CreateTaskModal.vue';
+import TagsDrawer from '../components/TagsDrawer.vue';
 import TaskColumn from '../components/TaskColumn.vue';
 import TaskEditDrawer from '../components/TaskEditDrawer.vue';
 import { useBoardSync } from '../composables/use-board-sync';
@@ -36,7 +37,7 @@ import {
 } from '../services/project-columns-api.service';
 import { fetchProjectById } from '../services/projects-api.service';
 import { fetchTags } from '../services/tags-api.service';
-import { deleteTask, updateTaskPosition } from '../services/tasks-api.service';
+import { deleteTask, updateTaskContent, updateTaskPosition } from '../services/tasks-api.service';
 import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
@@ -97,6 +98,10 @@ function handleRemoteChange(change: BoardChangeEvent): void {
   }
   // inserts and everything else: the full refetch stays correct whatever the
   // payload carries, and the event-id dedupe keeps it to one refetch per move
+  if (change.entity === 'tags') {
+    refreshTags();
+    return;
+  }
   fetchBoard();
 }
 
@@ -257,6 +262,47 @@ function handleDeleteTask(taskId: number): void {
   });
 }
 
+// ── tag management ─────────────────────────────────────────────────────────
+const isTagsDrawerOpen = ref(false);
+
+function refreshTags(): void {
+  // a delete also rewrites tasks.tags_ids server-side: refetch both so the
+  // pickers and the cards agree with the database
+  fetchTags()
+    .then((list) => (tags.value = list))
+    .catch(() => {});
+  fetchBoard();
+}
+
+async function handleTagCreated(tag: Tag): Promise<void> {
+  fetchTags()
+    .then((list) => (tags.value = list))
+    .catch(() => {});
+  const task = editedTask.value;
+  if (!isEditDrawerOpen.value || task === undefined) {
+    return;
+  }
+  // a tag created from the task's own Manage goes straight onto that task
+  const eventId = createEventId();
+  boardSync?.rememberEvent(eventId);
+  const updated = await updateTaskContent(task.id, {
+    title: task.title,
+    description: task.description,
+    priorityId: task.priorityId,
+    eventId,
+    tagsIds: [...(task.tagsIds ?? []), tag.id],
+    ...(task.dueDate ? { dueDate: task.dueDate } : {}),
+    ...(task.attributedUsersIds ? { attributedUsersIds: task.attributedUsersIds } : {}),
+  }).catch(() => undefined);
+  if (updated === undefined) {
+    return;
+  }
+  columns.value = columns.value.map((column) => ({
+    ...column,
+    tasks: column.tasks.map((item) => (item.id === updated.id ? updated : item)),
+  }));
+}
+
 // ── create/rename/delete column ───────────────────────────────────────────
 const isColumnDrawerOpen = ref(false);
 const renamedColumnId = ref<number | null>(null);
@@ -364,6 +410,7 @@ onUnmounted(() => {
     @created="handleTaskCreated"
     @error="isCreateModalOpen = false"
     @close="isCreateModalOpen = false"
+    @manage-tags="isTagsDrawerOpen = true"
   />
   <ColumnDrawer
     :open="isColumnDrawerOpen"
@@ -386,6 +433,15 @@ onUnmounted(() => {
     @saved="handleTaskSaved"
     @error="isEditDrawerOpen = false"
     @close="isEditDrawerOpen = false"
+    @manage-tags="isTagsDrawerOpen = true"
+  />
+  <TagsDrawer
+    :open="isTagsDrawerOpen"
+    :tags="tags"
+    :remember-event="boardSync?.rememberEvent ?? (() => {})"
+    @changed="refreshTags"
+    @created="handleTagCreated"
+    @close="isTagsDrawerOpen = false"
   />
 </template>
 
