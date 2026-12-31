@@ -23,8 +23,8 @@ export const projectCreateSchema = z.object({
 export type ProjectCreate = z.infer<typeof projectCreateSchema>;
 
 export const projectMemberCreateSchema = z.object({
-  // looked up server-side: the wire format of a member never carries email
-  email: z.string().min(1),
+  // picked from the account list: the wire format of a member never carries email
+  userId: z.string().min(1),
 });
 
 export type ProjectMemberCreate = z.infer<typeof projectMemberCreateSchema>;

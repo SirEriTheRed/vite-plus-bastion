@@ -1279,12 +1279,14 @@ describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
         )
       ).id;
       const url = `/api/projects/${String(projectId)}/members`;
-      const payload = { email: 'e2e-member@example.com' };
+      const payload = { userId };
 
       const added = await app.inject({ method: 'POST', url, payload });
 
-      expect(added.statusCode).toBe(200);
-      expect(added.json()).toStrictEqual([{ id: userId, name: 'E2E Member', avatar: '' }]);
+      expect([added.statusCode, await added.json()]).toStrictEqual([
+        200,
+        [{ id: userId, name: 'E2E Member', avatar: '' }],
+      ]);
 
       const again = await app.inject({ method: 'POST', url, payload });
 
@@ -1293,7 +1295,7 @@ describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
       const missingUser = await app.inject({
         method: 'POST',
         url,
-        payload: { email: 'nobody@example.com' },
+        payload: { userId: 'nobody-id' },
       });
       const missingProject = await app.inject({
         method: 'POST',
@@ -1302,6 +1304,14 @@ describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
       });
 
       expect([missingUser.statusCode, missingProject.statusCode]).toStrictEqual([404, 404]);
+
+      const removed = await app.inject({ method: 'DELETE', url: `${url}/${userId}` });
+
+      expect([removed.statusCode, await removed.json()]).toStrictEqual([200, []]);
+
+      const removedAgain = await app.inject({ method: 'DELETE', url: `${url}/${userId}` });
+
+      expect(removedAgain.json()).toStrictEqual([]);
     } finally {
       if (projectId !== undefined) {
         await app.database.query('delete from "projects" where "id" = $1', [projectId]);
@@ -1334,7 +1344,7 @@ describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
       const invalid = await app.inject({
         method: 'POST',
         url: '/api/projects/abc/members',
-        payload: { email: 'e2e-listed@example.com' },
+        payload: { userId },
       });
 
       expect(invalid.statusCode).toBe(400);

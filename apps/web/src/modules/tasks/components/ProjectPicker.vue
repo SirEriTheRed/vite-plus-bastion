@@ -7,6 +7,16 @@ SPDX-License-Identifier: MIT
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
+  ComboboxAnchor,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxPortal,
+  ComboboxRoot,
+  ComboboxTrigger,
+  ComboboxViewport,
   DrawerContent,
   DrawerDescription,
   DrawerHandle,
@@ -22,16 +32,22 @@ import {
   FormRoot,
 } from 'reka-ui';
 
-import type { Project } from '@vite-bastion/contracts';
-import { addProjectMember, createProject, fetchProjects } from '../services/projects-api.service';
+import type { Project, User } from '@vite-bastion/contracts';
+import { fetchUsers } from '../../../shared/users/users-api.service';
+import {
+  addProjectMember,
+  createProject,
+  fetchProjects,
+  removeProjectMember,
+} from '../services/projects-api.service';
 
 const route = useRoute();
 const router = useRouter();
 
 const isOpen = ref(false);
 const projects = ref<Project[]>([]);
+const users = ref<User[]>([]);
 
-const memberEmail = ref('');
 const memberMessage = ref('');
 
 const newTitle = ref('');
@@ -53,6 +69,11 @@ onMounted(() => {
     .catch(() => {
       // the picker works without an api yet: the list stays empty
     });
+  fetchUsers()
+    .then((list) => (users.value = list))
+    .catch(() => {
+      // without accounts the add-member selector just stays empty
+    });
 });
 
 function selectProject(project: Project): void {
@@ -68,7 +89,7 @@ function goToProjects(): void {
   router.push('/projects');
 }
 
-async function handleAddMember(): Promise<void> {
+async function handleAddMember(userId: string): Promise<void> {
   memberMessage.value = '';
   const project = activeProject.value;
   if (!project) {
@@ -76,11 +97,22 @@ async function handleAddMember(): Promise<void> {
     return;
   }
   try {
-    project.members = await addProjectMember(project.id, memberEmail.value.trim());
-    memberEmail.value = '';
-    isOpen.value = false;
+    project.members = await addProjectMember(project.id, userId);
   } catch {
     memberMessage.value = 'Could not add that user.';
+  }
+}
+
+async function handleRemoveMember(userId: string): Promise<void> {
+  memberMessage.value = '';
+  const project = activeProject.value;
+  if (!project) {
+    return;
+  }
+  try {
+    project.members = await removeProjectMember(project.id, userId);
+  } catch {
+    memberMessage.value = 'Could not remove that user.';
   }
 }
 
@@ -132,8 +164,8 @@ async function handleCreateProject(): Promise<void> {
               class="mx-auto mb-1 h-1.5 w-10 rounded-full bg-border max-md:block md:hidden"
             />
             <DrawerTitle class="text-xl font-bold">Projects</DrawerTitle>
-            <DrawerDescription class="text-muted">
-              Switch board, add a member or create a new project.
+            <DrawerDescription class="sr-only">
+              Switch board, manage members or create a new project.
             </DrawerDescription>
 
             <div class="flex flex-col gap-1">
@@ -152,31 +184,112 @@ async function handleCreateProject(): Promise<void> {
               <p v-if="projects.length === 0" class="p-2 text-sm text-muted">No projects yet.</p>
             </div>
 
-            <FormRoot class="flex flex-col gap-4" @submit.prevent="handleAddMember">
-              <FieldRoot name="email" required>
-                <FieldLabel class="flex flex-col gap-1 text-lg font-semibold">
-                  Add a member to {{ activeProject?.title ?? 'a board' }}
-                </FieldLabel>
-                <input
-                  v-model="memberEmail"
-                  name="email"
-                  type="email"
-                  placeholder="email@example.com"
-                  class="w-full rounded-lg border-2 border-border bg-bg p-2 text-text placeholder:text-muted data-[invalid]:border-danger"
-                />
-                <FieldError match="valueMissing" class="text-sm text-danger">
-                  An email is required
-                </FieldError>
-              </FieldRoot>
-              <p v-if="memberMessage" class="text-sm text-danger">{{ memberMessage }}</p>
-              <button
-                type="submit"
-                :disabled="memberEmail.trim().length === 0"
-                class="rounded-lg border-2 border-accent bg-accent-fill p-3 text-lg font-bold text-on-accent disabled:opacity-50"
+            <div class="flex flex-col gap-1">
+              <p class="text-sm font-semibold text-muted">
+                Members of {{ activeProject?.title ?? 'the board' }}
+              </p>
+              <div
+                v-for="member in activeProject?.members ?? []"
+                :key="member.id"
+                class="flex flex-row items-center gap-2 rounded-md p-2"
               >
-                Add
-              </button>
-            </FormRoot>
+                <img
+                  :src="member.avatar"
+                  :alt="member.name"
+                  class="size-8 rounded-full border-2 border-surface"
+                />
+                <span class="min-w-0 flex-1 truncate">{{ member.name }}</span>
+                <button
+                  type="button"
+                  class="flex size-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface hover:text-danger"
+                  :aria-label="`Remove ${member.name} from the board`"
+                  @click="handleRemoveMember(member.id)"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-5">
+                    <path d="M0 0h24v24H0z" fill="none" />
+                    <path
+                      fill="currentColor"
+                      d="m12 10.586l4.95-4.95l1.414 1.414l-4.95 4.95l4.95 4.95l-1.414 1.414l-4.95-4.95l-4.95 4.95l-1.414-1.414l4.95-4.95l-4.95-4.95L7.05 5.636z"
+                    />
+                  </svg>
+                </button>
+              </div>
+              <p v-if="(activeProject?.members.length ?? 0) === 0" class="p-2 text-sm text-muted">
+                No members yet.
+              </p>
+            </div>
+
+            <FieldRoot name="member">
+              <FieldLabel class="flex flex-col gap-1 text-lg font-semibold">
+                Add a member to {{ activeProject?.title ?? 'a board' }}
+              </FieldLabel>
+              <ComboboxRoot name="member">
+                <ComboboxAnchor
+                  class="flex w-full flex-row items-center gap-1 rounded-lg border-2 border-border bg-bg p-2 focus-within:border-accent"
+                >
+                  <ComboboxInput
+                    class="min-w-0 flex-1 bg-transparent p-1 text-left text-text outline-none placeholder:text-muted"
+                    :display-value="() => ''"
+                    placeholder="Pick a user"
+                  />
+                  <ComboboxTrigger
+                    class="flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface"
+                    aria-label="Toggle the user list"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      class="block size-7 shrink-0"
+                    >
+                      <path d="M0 0h24v24H0z" fill="none" />
+                      <path
+                        fill="currentColor"
+                        d="M18 11h-2q-.425 0-.712-.288T15 10t.288-.712T16 9h2V7q0-.425.288-.712T19 6t.713.288T20 7v2h2q.425 0 .713.288T23 10t-.288.713T22 11h-2v2q0 .425-.288.713T19 14t-.712-.288T18 13zm-11.825-.175Q5 9.65 5 8t1.175-2.825T9 4t2.825 1.175T13 8t-1.175 2.825T9 12t-2.825-1.175M1 18v-.8q0-.85.438-1.562T2.6 14.55q1.55-.775 3.15-1.162T9 13t3.25.388t3.15 1.162q.725.375 1.163 1.088T17 17.2v.8q0 .825-.587 1.413T15 20H3q-.825 0-1.412-.587T1 18"
+                      />
+                    </svg>
+                  </ComboboxTrigger>
+                </ComboboxAnchor>
+                <ComboboxPortal>
+                  <ComboboxContent
+                    class="z-100 rounded-lg border-2 border-border bg-bg p-2 shadow-lg"
+                    position="popper"
+                    :side-offset="4"
+                  >
+                    <ComboboxViewport>
+                      <ComboboxEmpty class="p-2 text-muted">No user found.</ComboboxEmpty>
+                      <ComboboxItem
+                        v-for="user in users"
+                        :key="user.id"
+                        :value="user.id"
+                        class="flex cursor-pointer flex-row items-center gap-2 rounded-md p-2 data-[highlighted]:bg-surface"
+                        @select="handleAddMember(user.id)"
+                      >
+                        <img
+                          :src="user.avatar"
+                          :alt="user.name"
+                          class="size-8 rounded-full border-2 border-surface"
+                        />
+                        <span class="flex-1">{{ user.name }}</span>
+                        <ComboboxItemIndicator>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            class="size-5"
+                          >
+                            <path d="M0 0h24v24H0z" fill="none" />
+                            <path
+                              fill="currentColor"
+                              d="m9.55 17.6l-4.85-4.85q-.3-.3-.288-.7t.313-.7q.3-.275.7-.288t.7.288l3.55 3.55l8.55-8.55q.3-.3.7-.288t.7.313q.275.3.288.7t-.288.7l-9.25 9.25q-.3.3-.7.3t-.7-.3"
+                            />
+                          </svg>
+                        </ComboboxItemIndicator>
+                      </ComboboxItem>
+                    </ComboboxViewport>
+                  </ComboboxContent>
+                </ComboboxPortal>
+              </ComboboxRoot>
+              <p v-if="memberMessage" class="text-sm text-danger">{{ memberMessage }}</p>
+            </FieldRoot>
 
             <FormRoot class="flex flex-col gap-4" @submit.prevent="handleCreateProject">
               <FieldRoot name="title" required>

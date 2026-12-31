@@ -247,24 +247,52 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
       if (!project) {
         return reply.code(404).send({ error: 'project not found' });
       }
-      // better-auth stores emails lowercase, so does the lookup
       const user = await database
         .selectFrom('user')
         .select('id')
-        .where('email', '=', body.email.trim().toLowerCase())
+        .where('id', '=', body.userId)
         .executeTakeFirst();
       if (!user) {
         return reply.code(404).send({ error: 'user not found' });
       }
       await database
         .insertInto('projectMembers')
-        .values({ projectId, userId: user.id })
+        .values({ projectId, userId: body.userId })
         .onConflict((conflict) => conflict.doNothing())
         .execute();
       const membersByProject = await findMembersByProject(database);
       return membersByProject.get(projectId) ?? [];
     }
   );
+
+  // Removing a member is idempotent too (deleting a missing row is a no-op)
+  // and answers with the members that remain.
+  fastify.delete('/api/projects/:id/members/:userId', async (request, reply) => {
+    const parameters = request.params as { id?: string; userId?: string };
+    const projectId = Number(parameters.id);
+    if (!Number.isInteger(projectId)) {
+      return reply.code(400).send({ error: 'project id must be an integer' });
+    }
+    const userId = parameters.userId;
+    if (!userId) {
+      return reply.code(400).send({ error: 'user id is required' });
+    }
+    const project = await database
+      .selectFrom('projects')
+      .select('id')
+      .where('id', '=', projectId)
+      .executeTakeFirst();
+    if (!project) {
+      return reply.code(404).send({ error: 'project not found' });
+    }
+    await database
+      .deleteFrom('projectMembers')
+      .where('projectId', '=', projectId)
+      .where('userId', '=', userId)
+      .execute();
+    const membersByProject = await findMembersByProject(database);
+    return membersByProject.get(projectId) ?? [];
+  });
 
   fastify.get('/api/project-columns', async (request, reply) => {
     const query = request.query as Record<string, string | undefined>;

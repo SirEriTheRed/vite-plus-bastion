@@ -10,6 +10,7 @@ import {
   createProject,
   fetchProjectById,
   fetchProjects,
+  removeProjectMember,
 } from '../services/projects-api.service';
 
 function createResponse(ok: boolean, body: unknown): Response {
@@ -124,10 +125,10 @@ describe(addProjectMember, () => {
       .mockResolvedValue(createResponse(true, members));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(addProjectMember(7, 'ada@example.com')).resolves.toStrictEqual(members);
+    await expect(addProjectMember(7, 'u1')).resolves.toStrictEqual(members);
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/projects/7/members',
-      expect.objectContaining({ method: 'POST' })
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ userId: 'u1' }) })
     );
   });
 
@@ -136,8 +137,36 @@ describe(addProjectMember, () => {
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
 
-    await expect(addProjectMember(7, 'ghost@example.com')).rejects.toThrow(
-      'Failed to add member: 500'
+    await expect(addProjectMember(7, 'ghost')).rejects.toThrow('Failed to add member: 500');
+  });
+});
+
+describe(removeProjectMember, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('deletes the member and returns the remaining members', async () => {
+    expect.hasAssertions();
+
+    const members = [{ id: 'u2', name: 'Bob', avatar: '' }];
+    const fetchMock = vi
+      .fn<() => Promise<Response>>()
+      .mockResolvedValue(createResponse(true, members));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(removeProjectMember(7, 'u1')).resolves.toStrictEqual(members);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/projects/7/members/u1',
+      expect.objectContaining({ method: 'DELETE' })
     );
+  });
+
+  it('throws when the server refuses', async () => {
+    expect.hasAssertions();
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(createResponse(false, null)));
+
+    await expect(removeProjectMember(7, 'u1')).rejects.toThrow('Failed to remove member: 500');
   });
 });
