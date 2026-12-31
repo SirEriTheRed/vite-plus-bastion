@@ -217,6 +217,7 @@ describe.skipIf(!isTasksSchemaReady)('tasks endpoints', () => {
             tasks: [buildExpectedTask(fixture)],
           },
         ],
+        members: [],
       });
 
       const columns = await app.inject({
@@ -1211,6 +1212,135 @@ describe.skipIf(!isTagsSchemaReady)('tag endpoints', () => {
       }
       if (fixture) {
         await deleteTasksFixture(app, fixture.projectId);
+      }
+      await app.close();
+    }
+  });
+
+  it('creates a project and lists it empty', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let projectId: number | undefined;
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { title: 'e2e-created' },
+      });
+      projectId = created.json<{ id: number }>().id;
+
+      expect(created.statusCode).toBe(201);
+
+      const projects = await app.inject({ method: 'GET', url: '/api/projects' });
+
+      expect(projects.json()).toContainEqual({
+        id: projectId,
+        title: 'e2e-created',
+        columns: [],
+        members: [],
+      });
+
+      const rejected = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { title: '' },
+      });
+
+      expect(rejected.statusCode).toBe(400);
+    } finally {
+      if (projectId !== undefined) {
+        await app.database.query('delete from "projects" where "id" = $1', [projectId]);
+      }
+      await app.close();
+    }
+  });
+
+  // A membership FKs the better-auth user table, so the fixture inserts a
+  // real user row and removes it after (the project delete cascades the
+  // membership away first).
+  it('adds a user to a project exactly once', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let userId: string | undefined;
+    let projectId: number | undefined;
+    try {
+      userId = getSingleRow(
+        await app.database.query<{ id: string }>(
+          'insert into "user" ("id", "name", "email", "emailVerified") values ($1, $2, $3, false) returning "id"',
+          ['e2e-member', 'E2E Member', 'e2e-member@example.com']
+        )
+      ).id;
+      projectId = getSingleRow(
+        await app.database.query<{ id: number }>(
+          'insert into "projects" ("title") values ($1) returning "id"',
+          ['e2e-members']
+        )
+      ).id;
+      const url = `/api/projects/${String(projectId)}/members`;
+      const payload = { email: 'e2e-member@example.com' };
+
+      const added = await app.inject({ method: 'POST', url, payload });
+
+      expect(added.statusCode).toBe(200);
+      expect(added.json()).toStrictEqual([{ id: userId, name: 'E2E Member', avatar: '' }]);
+
+      const again = await app.inject({ method: 'POST', url, payload });
+
+      expect(again.json()).toStrictEqual([{ id: userId, name: 'E2E Member', avatar: '' }]);
+
+      const missingUser = await app.inject({
+        method: 'POST',
+        url,
+        payload: { email: 'nobody@example.com' },
+      });
+      const missingProject = await app.inject({
+        method: 'POST',
+        url: '/api/projects/99999999/members',
+        payload,
+      });
+
+      expect([missingUser.statusCode, missingProject.statusCode]).toStrictEqual([404, 404]);
+    } finally {
+      if (projectId !== undefined) {
+        await app.database.query('delete from "projects" where "id" = $1', [projectId]);
+      }
+      if (userId !== undefined) {
+        await app.database.query('delete from "user" where "id" = $1', [userId]);
+      }
+      await app.close();
+    }
+  });
+
+  it('lists the users of the application', async () => {
+    expect.hasAssertions();
+
+    const app = createTestApp();
+    let userId: string | undefined;
+    try {
+      userId = getSingleRow(
+        await app.database.query<{ id: string }>(
+          'insert into "user" ("id", "name", "email", "emailVerified") values ($1, $2, $3, false) returning "id"',
+          ['e2e-listed-user', 'Listed User', 'e2e-listed@example.com']
+        )
+      ).id;
+
+      const users = await app.inject({ method: 'GET', url: '/api/users' });
+
+      expect(users.statusCode).toBe(200);
+      expect(users.json()).toContainEqual({ id: userId, name: 'Listed User', avatar: '' });
+
+      const invalid = await app.inject({
+        method: 'POST',
+        url: '/api/projects/abc/members',
+        payload: { email: 'e2e-listed@example.com' },
+      });
+
+      expect(invalid.statusCode).toBe(400);
+    } finally {
+      if (userId !== undefined) {
+        await app.database.query('delete from "user" where "id" = $1', [userId]);
       }
       await app.close();
     }

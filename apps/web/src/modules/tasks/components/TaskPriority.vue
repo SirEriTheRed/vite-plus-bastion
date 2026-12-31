@@ -4,24 +4,17 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed } from 'vue';
 
-import { fetchPriority } from '../services/priorities-api.service';
 import type { Priority } from '@vite-bastion/contracts';
 
-const props = defineProps<{ priorityId: number }>();
+const props = defineProps<{ priorityId: number; priorities: Priority[] }>();
 
-const priority = ref<Priority>();
-
-onMounted(() => {
-  fetchPriority(props.priorityId)
-    .then((data) => {
-      priority.value = data;
-    })
-    .catch(() => {
-      // placeholder data may be missing; the priority stays hidden
-    });
-});
+// Resolves from the list the page already loaded: a per-card fetch made the
+// chip pop in after the first render (same fix as the tag chips).
+const priority = computed(() =>
+  props.priorities.find((candidate) => candidate.id === props.priorityId)
+);
 </script>
 
 <template>

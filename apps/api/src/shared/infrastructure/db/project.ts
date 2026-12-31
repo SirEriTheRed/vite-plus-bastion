@@ -9,3 +9,8 @@ export interface ProjectTable {
   id: Generated<number>;
   title: string;
 }
+
+export interface ProjectMemberTable {
+  projectId: number;
+  userId: string;
+}

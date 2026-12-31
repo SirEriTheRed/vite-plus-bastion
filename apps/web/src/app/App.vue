@@ -7,7 +7,9 @@ SPDX-License-Identifier: MIT
   <div class="text-text" :class="{ dark: isDark }">
     <a href="#main" class="sr-only absolute top-0 left-0 focus:not-sr-only">Skip to main</a>
 
-    <Header :items="navItems" class="w-screen" />
+    <Header :items="navItems" class="w-screen">
+      <ProjectPicker />
+    </Header>
     <router-view />
   </div>
 </template>
@@ -15,6 +17,8 @@ SPDX-License-Identifier: MIT
 <script setup lang="ts">
 import { Header, type NavItem } from '../shared/header';
 import { useDark } from '@vueuse/core';
+
+import ProjectPicker from '../modules/tasks/components/ProjectPicker.vue';
 
 const isDark = useDark();
 

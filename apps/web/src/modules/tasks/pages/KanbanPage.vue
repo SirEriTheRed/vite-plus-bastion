@@ -4,8 +4,9 @@ SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
 SPDX-License-Identifier: MIT
 -->
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { VueDraggable } from 'vue-draggable-plus';
+import { useRoute } from 'vue-router';
 
 import type {
   Priority,
@@ -41,10 +42,19 @@ import { deleteTask, updateTaskContent, updateTaskPosition } from '../services/t
 import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
+const route = useRoute();
+// The board follows ?project=<id>: the switcher changes the query, this
+// refetches the board and re-subscribes realtime to the new project.
+const projectId = ref(DEFAULT_PROJECT_ID);
 const columns = ref<TaskColumnData[]>([]);
 
+function readProjectId(): void {
+  const query = Number(route.query['project']);
+  projectId.value = Number.isInteger(query) && query > 0 ? query : DEFAULT_PROJECT_ID;
+}
+
 function fetchBoard(): void {
-  fetchProjectById(DEFAULT_PROJECT_ID)
+  fetchProjectById(projectId.value)
     .then((project) => {
       columns.value = project.columns;
     })
@@ -151,7 +161,7 @@ async function handleColumnDragEnd(event: DragEndEvent): Promise<void> {
   const eventId = createEventId();
   boardSync?.rememberEvent(eventId);
   updateProjectColumnPosition(move.columnId, {
-    projectId: DEFAULT_PROJECT_ID,
+    projectId: projectId.value,
     afterId: move.afterId,
     eventId,
   }).catch(() => {
@@ -340,7 +350,19 @@ function handleDeleteColumn(columnId: number): void {
   });
 }
 
+// every (re)connect refetches the whole board: notifications sent while the
+// socket was down were not queued, the refetch is what closes the gap
+function startBoardSync(): void {
+  boardSync?.close();
+  boardSync = useBoardSync({
+    projectId: projectId.value,
+    onReconnect: fetchBoard,
+    onEvent: handleRemoteChange,
+  });
+}
+
 onMounted(() => {
+  readProjectId();
   fetchBoard();
   // the card chips resolve from this list, so it must exist before the first
   // render of the columns; realtime refreshes it on every tag change
@@ -349,14 +371,20 @@ onMounted(() => {
     .catch(() => {
       // the board may run without an api yet; chips stay hidden
     });
-  // every (re)connect refetches the whole board: notifications sent while the
-  // socket was down were not queued, the refetch is what closes the gap
-  boardSync = useBoardSync({
-    projectId: DEFAULT_PROJECT_ID,
-    onReconnect: fetchBoard,
-    onEvent: handleRemoteChange,
-  });
+  startBoardSync();
 });
+
+// A project switch empties the board first: a failed fetch must not leave the
+// previous project's columns on screen under the new project's name.
+watch(
+  () => route.query['project'],
+  () => {
+    readProjectId();
+    columns.value = [];
+    fetchBoard();
+    startBoardSync();
+  }
+);
 
 onUnmounted(() => {
   boardSync?.close();
@@ -382,6 +410,7 @@ onUnmounted(() => {
         :key="column.id"
         :column="column"
         :tags="tags"
+        :priorities="priorities"
         @drag-start="handleTaskDragStart"
         @drag-end="handleTaskDragEnd(column.id, $event)"
         @add-task="handleAddTask(column.id)"
@@ -422,7 +451,7 @@ onUnmounted(() => {
   />
   <ColumnDrawer
     :open="isColumnDrawerOpen"
-    :project-id="DEFAULT_PROJECT_ID"
+    :project-id="projectId"
     :column="renamedColumn"
     :submit-label="renamedColumn === undefined ? 'Create' : 'Rename'"
     :remember-event="boardSync?.rememberEvent ?? (() => {})"

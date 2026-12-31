@@ -12,7 +12,9 @@ SPDX-License-Identifier: MIT
     ]"
   >
     <BannerNotification />
-    <NavBar v-model="isOpen" :items="items" />
+    <NavBar v-model="isOpen" :items="items">
+      <slot />
+    </NavBar>
   </header>
 </template>
 
