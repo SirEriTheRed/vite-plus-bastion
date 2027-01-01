@@ -22,10 +22,12 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
+  // In CI we start servers manually in the workflow, so reuse them.
+  // Locally, start the dev server automatically.
   webServer: {
     command: 'pnpm run dev',
     url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: true,
     timeout: 120000,
   },
 });
