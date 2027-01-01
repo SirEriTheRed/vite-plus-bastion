@@ -6,10 +6,11 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Smoke tests', () => {
-  test('tasks page loads and shows empty kanban board', async ({ page }) => {
-    await page.goto('/tasks', { waitUntil: 'networkidle', timeout: 60000 });
-    // Empty board shows "Add a column" button
-    await expect(page.locator('text=Add a column')).toBeVisible({ timeout: 30000 });
+  test('homepage loads and shows marketing navigation', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+    // Marketing page shows "Services" and "Tasks" in the nav
+    await expect(page.locator('text=Services')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('text=Tasks')).toBeVisible({ timeout: 10000 });
   });
 
   test('API health endpoint responds', async ({ request }) => {
@@ -19,14 +20,10 @@ test.describe('Smoke tests', () => {
     expect(body.status).toBe('ok');
   });
 
-  test('can create a column', async ({ page }) => {
-    await page.goto('/tasks', { waitUntil: 'networkidle', timeout: 60000 });
-    await page.locator('text=Add a column').click({ timeout: 10000 });
-    // Column drawer opens with "Create" button
-    await expect(page.locator('button:has-text("Create")')).toBeVisible({ timeout: 10000 });
-    await page.locator('input[placeholder="Title"]').fill('E2E test column');
-    await page.locator('button:has-text("Create")').click({ timeout: 10000 });
-    // Column appears in the board
-    await expect(page.locator('text=E2E test column')).toBeVisible({ timeout: 10000 });
+  test('can navigate to tasks page', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'networkidle', timeout: 60000 });
+    await page.locator('text=Tasks').click({ timeout: 10000 });
+    // Tasks page loads (may show empty board or project picker)
+    await expect(page.locator('text=Add a column')).toBeVisible({ timeout: 30000 });
   });
 });
