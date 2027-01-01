@@ -9,28 +9,36 @@ SPDX-License-Identifier: MIT
 
 <img src=".github/assets/logo.svg" alt="TS Bastion Logo" width="100%" />
 
-# TS Bastion
+# vite-plus-bastion
 
-The strict TypeScript starter I use as the base for my own projects, and that anyone else
-is welcome to clone. Zero runtime dependencies, and everything else is already wired:
-strict `tsconfig`, ESLint + Prettier, Vitest with coverage thresholds, pre-commit hooks,
-CI workflows, release automation, and supply-chain checks. The docs and the checks look
-like a lot because the repo is meant to be complete: a fresh clone should already be close
-to what a real project needs, so you start by writing code instead of assembling config.
-If the strictness feels heavy, the knobs are in `tsconfig.base.json` and `eslint.config.js`.
+The strict TypeScript fullstack starter I use as the base for my own projects, and that
+anyone else is welcome to clone. Everything is already wired: strict `tsconfig`,
+ESLint + formatting, Vitest with coverage thresholds, pre-commit hooks, CI workflows,
+release automation, and supply-chain checks. The docs and the checks look like a lot
+because the repo is meant to be complete: a fresh clone should already be close to what
+a real project needs, so you start by writing code instead of assembling config. If the
+strictness feels heavy, the knobs are in `tsconfig.base.json` and `eslint.config.js`.
 
-[![build](https://img.shields.io/github/actions/workflow/status/SirEriTheRed/ts-bastion/quality.yml?branch=main)](https://github.com/SirEriTheRed/ts-bastion/actions)
+A demo kanban ships as a working example of the stack: boards, tags, priorities,
+subtasks, assignees, projects with members, auth, and realtime updates. It is a demo,
+not the product: keep it as a reference or replace it with your own feature.
+
+- **Web**: Vue 3, Vite, Tailwind CSS, reka-ui, PWA, served under a subpath
+- **API**: Fastify, Kysely, PostgreSQL (Docker), SQL migrations with their own
+  runner, better-auth, WebSocket board updates
+
+[![build](https://img.shields.io/github/actions/workflow/status/SirEriTheRed/vite-plus-bastion/quality.yml?branch=main)](https://github.com/SirEriTheRed/vite-plus-bastion/actions)
 [![node](https://img.shields.io/badge/node-%3E%3D26-brightgreen)](https://nodejs.org)
-[![license](https://img.shields.io/github/license/SirEriTheRed/ts-bastion)](./LICENSE)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SirEriTheRed/ts-bastion/badge)](https://scorecard.dev/viewer/?uri=github.com/SirEriTheRed/ts-bastion)
-[![REUSE status](https://api.reuse.software/badge/github.com/SirEriTheRed/ts-bastion)](https://api.reuse.software/info/github.com/SirEriTheRed/ts-bastion)
+[![license](https://img.shields.io/github/license/SirEriTheRed/vite-plus-bastion)](./LICENSE)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/SirEriTheRed/vite-plus-bastion/badge)](https://scorecard.dev/viewer/?uri=github.com/SirEriTheRed/vite-plus-bastion)
+[![REUSE status](https://api.reuse.software/badge/github.com/SirEriTheRed/vite-plus-bastion)](https://api.reuse.software/info/github.com/SirEriTheRed/vite-plus-bastion)
 
 </div>
 
 ## Quick start
 
 ```bash
-git clone https://github.com/SirEriTheRed/ts-bastion.git my-project
+git clone https://github.com/SirEriTheRed/vite-plus-bastion.git my-project
 cd my-project
 
 # Rename for your project:
@@ -51,7 +59,8 @@ git remote add origin <your-repo-url>
 git push -u origin main
 ```
 
-The only placeholder is `logHello()` in `apps/api/src/index.ts`. Replace it with your public API.
+The kanban board (`apps/web` plus the API's `tasks` module) is a demo of the stack: keep
+it as a reference or replace it with your own feature.
 
 ### Serving the web app under a subpath
 
@@ -119,12 +128,12 @@ To remove a project again, delete its file from `~/edge/routes/` and run
 
 | Command                  | What it does                                                                                    |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `pnpm run dev`           | `pnpm -r --parallel dev`, each package's dev watcher (tsx, later Vite)                          |
+| `pnpm run dev`           | `pnpm -r --parallel dev`, each package's dev watcher (tsx for the API, Vite for the web app)    |
 | `pnpm run build`         | compile each package's `src/` to `dist/`                                                        |
 | `pnpm test`              | run the tests once (Vitest)                                                                     |
 | `pnpm run test:coverage` | run tests with coverage; 80% thresholds are enforced                                            |
 | `pnpm run lint`          | ESLint; add `:fix` to autofix                                                                   |
-| `pnpm run format`        | Prettier, write mode                                                                            |
+| `pnpm run format`        | `vp fmt` (oxfmt), write mode                                                                    |
 | `pnpm run check`         | the local stand-in for the CI gate: lint, types, format, filenames, dead code, dependency rules |
 | `pnpm run release:dry`   | preview what semantic-release would do, without publishing                                      |
 
@@ -137,7 +146,7 @@ in [docs/tooling.md](docs/tooling.md).
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
 | Language      | TypeScript strict (`strict`, `verbatimModuleSyntax`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, `skipLibCheck: false`) | `6.0.3`              |
 | Lint          | ESLint flat config + `typescript-eslint` (strict + stylistic type-checked), `unicorn`, `sonarjs`, `security`, `import-x`              | `^10` / `^8`         |
-| Format        | Prettier (`semi`, `singleQuote`, `tabWidth: 2`, `printWidth: 100`)                                                                    | `^3.9`               |
+| Format        | oxfmt via `vp fmt` (`semi`, `singleQuote`, `tabWidth: 2`, `printWidth: 100`)                                                          | `1.11.1`             |
 | Tests         | Vitest (`globals: true`) + `@vitest/coverage-v8`, 80% thresholds for lines/functions/branches/statements                              | `5.0.5`              |
 | Dead code     | Knip                                                                                                                                  | `^6.42`              |
 | Dependencies  | dependency-cruiser (`err-long`, `no-circular`, `no-orphans`, `no-non-package-json`)                                                   | `^18.7`              |
@@ -196,9 +205,10 @@ The SVG is committed and automatically refreshed on pre-commit when `apps/`, `pa
 
 ## What CI runs
 
-`quality.yml` (PRs to `main`, pushes to `develop`): REUSE headers, lockfile lint, ESLint,
-package.json lint, filename lint, spell check, secret scan, Prettier, editorconfig, package
-sort, type checks for source and tests, `test:coverage`, knip, dependency-cruiser.
+`quality.yml` (PRs to `main`, pushes to `develop`): REUSE headers, lockfile lint, contracts
+build, ESLint, package.json lint, filename lint, spell check, secret scan, format check,
+editorconfig, package sort, type checks for source and tests, `test:coverage`, knip,
+dependency-cruiser.
 Commit messages are validated by commitlint. A separate audit job runs `pnpm audit`,
 osv-scanner (SARIF uploaded to code scanning), and uploads SBOM artifacts.
 
@@ -248,14 +258,14 @@ conventional commits, and `pnpm run commit` walks you through one.
 
 ### Contributors
 
-![Contributors](https://contrib.rocks/image?repo=SirEriTheRed/ts-bastion)
+![Contributors](https://contrib.rocks/image?repo=SirEriTheRed/vite-plus-bastion)
 
 ## Contact
 
 - Discord: `@sirerithered`
 - GitHub: [SirEriTheRed](https://github.com/SirEriTheRed)
-- Issues: [SirEriTheRed/ts-bastion/issues](https://github.com/SirEriTheRed/ts-bastion/issues)
-- Discussions: [SirEriTheRed/ts-bastion/discussions](https://github.com/SirEriTheRed/ts-bastion/discussions)
+- Issues: [SirEriTheRed/vite-plus-bastion/issues](https://github.com/SirEriTheRed/vite-plus-bastion/issues)
+- Discussions: [SirEriTheRed/vite-plus-bastion/discussions](https://github.com/SirEriTheRed/vite-plus-bastion/discussions)
 
 ## License
 

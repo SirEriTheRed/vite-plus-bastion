@@ -5,7 +5,7 @@ SPDX-FileContributor: EriTheRed aka Azelann Borde <azelann.borde@gmail.com>
 SPDX-License-Identifier: MIT
 -->
 
-# ts-bastion: agent guide
+# vite-plus-bastion: agent guide
 
 ## CI/CD pipelines
 
@@ -153,13 +153,14 @@ binaries: `actionlint`, `dot`, `osv-scanner`, `reuse`, `zizmor`.
 
 ## Architecture
 
-- pnpm workspace (`pnpm-workspace.yaml`): `apps/*` holds deployable apps (currently
-  `apps/api`, planned `apps/web`), `packages/*` holds shared libraries. The root
+- pnpm workspace (`pnpm-workspace.yaml`): `apps/*` holds the deployable apps (`apps/api`,
+  `apps/web`), `packages/*` holds shared libraries. The root
   `package.json` is tooling + orchestration only and declares no runtime code.
 - Root scripts delegate with `pnpm -r <script>`: a package only defines the scripts it
   has, and pnpm skips the rest. Add a package by dropping a `package.json` into `apps/`.
 - `apps/api` is the TypeScript API (ESM, `type: "module"`). Its entrypoint `src/index.ts`
-  exports `logHello()` as a placeholder; replace it with your public API.
+  boots the Fastify app (`buildApp`), starts the realtime board listener, and listens on
+  port 3000.
 - The root `tsconfig.base.json` is the shared **strict** base every package `extends`: it holds
   the strictness flags and module plumbing, plus `noEmit: true` so a stray `tsc` cannot
   emit. Each app keeps its own `module`/`moduleResolution` (`NodeNext` for the API,
@@ -227,6 +228,6 @@ binaries: `actionlint`, `dot`, `osv-scanner`, `reuse`, `zizmor`.
 - Tests use Vitest with `globals: true` (describe/it/expect are available without
   imports).
 - Coverage thresholds are 80% for lines, functions, branches, and statements.
-- The smoke test `apps/api/tests/hello.test.ts` covers `apps/api/src/index.ts`
-  (`logHello()`).
+- API suites live in `apps/api/tests/`; web suites are colocated under `apps/web/src/**`
+  (plus `apps/web/tests/`).
 - Run the suite with `pnpm test` or `pnpm exec vitest run`.

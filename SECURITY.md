@@ -15,7 +15,7 @@ Only the latest `main` is supported. Older tags exist for reference but don't ge
 
 Don't open a public issue. Report privately so it can be fixed before disclosure:
 
-- Preferred: a [draft security advisory](https://github.com/SirEriTheRed/ts-bastion/security/advisories/new)
+- Preferred: a [draft security advisory](https://github.com/SirEriTheRed/vite-plus-bastion/security/advisories/new)
 - Alternative: email <azelann.borde@gmail.com>
 
 Include the affected version or commit, how to reproduce it, the impact, and anything

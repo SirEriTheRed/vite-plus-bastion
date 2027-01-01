@@ -21,8 +21,8 @@ bootstrapping their own project from it. The bootstrap notes are marked where th
 - Node.js `>=26` (`.nvmrc` pins the major I use), pnpm `>=10`, Git `>=2.40`
 
 ```bash
-git clone https://github.com/SirEriTheRed/ts-bastion.git
-cd ts-bastion
+git clone https://github.com/SirEriTheRed/vite-plus-bastion.git
+cd vite-plus-bastion
 pnpm install
 
 pnpm run type-check
@@ -67,7 +67,7 @@ interactive helper.
 
 ## Code style
 
-ESLint (strict, type-checked), Prettier, and tsconfig do most of the enforcing. The
+ESLint (strict, type-checked), oxfmt (`vp fmt`), and tsconfig do most of the enforcing. The
 configs are the source of truth: [eslint.config.js](./eslint.config.js),
 [tsconfig.base.json](./tsconfig.base.json), and [docs/tooling.md](docs/tooling.md) for the summary.
 The things that catch people first:
@@ -87,8 +87,8 @@ The things that catch people first:
 
 ## Hooks
 
-Husky installs them on `pnpm install`. lint-staged runs on what's staged: ESLint + Prettier
-on `*.{js,ts,md}`, Prettier on `*.json`, type-check on `.ts`, secretlint on
+Husky installs them on `pnpm install`. lint-staged runs on what's staged: ESLint + `vp fmt`
+on `*.{js,ts,md}`, `vp fmt` on `*.json`, type-check on `.ts`, secretlint on
 everything. If `src/` or `.dependency-cruiser.cjs` is
 staged and Graphviz is installed, `dependency-graph.svg` is regenerated and re-staged.
 `commit-msg` runs commitlint; `pre-push` runs `pnpm run check`, build, and tests.
@@ -148,8 +148,8 @@ the README explains what flipping it on takes. Preview any time with
 
 ## Where to ask
 
-- Bugs and feature requests: [issues](https://github.com/SirEriTheRed/ts-bastion/issues)
-- Questions and ideas: [discussions](https://github.com/SirEriTheRed/ts-bastion/discussions)
+- Bugs and feature requests: [issues](https://github.com/SirEriTheRed/vite-plus-bastion/issues)
+- Questions and ideas: [discussions](https://github.com/SirEriTheRed/vite-plus-bastion/discussions)
 - Security: [SECURITY.md](./SECURITY.md), privately
 
 Search existing issues before opening a new one. For bugs, include reproduction steps,
