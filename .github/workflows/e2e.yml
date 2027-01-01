@@ -77,22 +77,22 @@ jobs:
           echo "API server failed to start"
           exit 1
 
-      - name: Start web preview server (production build)
+      - name: Start static web server (production build)
         run: |
-          pnpm --filter @vite-bastion/web preview --port 5173 --host &
+          npx serve -s apps/web/dist -l 5173 &
           echo $! > web.pid
 
-      - name: Wait for web preview server
+      - name: Wait for static web server
         run: |
           for i in {1..30}; do
             if curl -sf http://localhost:5173/vite-plus-bastion/ >/dev/null 2>&1; then
-              echo "Web preview server is ready"
+              echo "Static web server is ready"
               exit 0
             fi
-            echo "Waiting for web preview server... ($i/30)"
+            echo "Waiting for static web server... ($i/30)"
             sleep 2
           done
-          echo "Web preview server failed to start"
+          echo "Static web server failed to start"
           exit 1
 
       - name: Install Playwright browsers
