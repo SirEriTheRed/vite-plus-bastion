@@ -39,7 +39,6 @@ import {
 import { fetchProjectById } from '../services/projects-api.service';
 import { fetchTags } from '../services/tags-api.service';
 import { deleteTask, updateTaskContent, updateTaskPosition } from '../services/tasks-api.service';
-import { fetchUsers } from '../../../shared/users/users-api.service';
 
 const DEFAULT_PROJECT_ID = 1;
 const route = useRoute();
@@ -191,8 +190,8 @@ function handleAddTask(columnId: number): void {
       .catch(() => {});
   }
   if (users.value.length === 0) {
-    fetchUsers()
-      .then((list) => (users.value = list))
+    fetchProjectById(projectId.value)
+      .then((project) => (users.value = project?.members ?? []))
       .catch(() => {});
   }
 }
@@ -243,8 +242,8 @@ function handleEditTask(taskId: number): void {
       .catch(() => {});
   }
   if (users.value.length === 0) {
-    fetchUsers()
-      .then((list) => (users.value = list))
+    fetchProjectById(projectId.value)
+      .then((project) => (users.value = project?.members ?? []))
       .catch(() => {});
   }
 }
@@ -381,6 +380,8 @@ watch(
   () => {
     readProjectId();
     columns.value = [];
+    // the cached member list belongs to the previous board: reload it on next open
+    users.value = [];
     fetchBoard();
     startBoardSync();
   }
