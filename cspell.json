@@ -140,7 +140,8 @@
     "timestamptz",
     "tailnet",
     "reka",
-    "Lefebvre"
+    "Lefebvre",
+    "networkidle"
   ],
   "flagWords": [],
   "ignorePaths": [
