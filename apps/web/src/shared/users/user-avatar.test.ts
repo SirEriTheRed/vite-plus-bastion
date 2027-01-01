@@ -40,6 +40,11 @@ describe('userAvatar', () => {
 
     expect(document.body.textContent).toContain('AM');
 
+    const fallback = document.body.querySelector('span span');
+
+    expect(fallback?.className).toContain('bg-');
+    expect(fallback?.className).not.toContain('bg-subtle');
+
     unmount();
   });
 
