@@ -59,9 +59,6 @@ jobs:
       - name: Build web app
         run: pnpm --filter @vite-bastion/web build
 
-      - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium
-
       - name: Start API server
         run: |
           pnpm --filter @vite-bastion/api dev &
@@ -80,22 +77,22 @@ jobs:
           echo "API server failed to start"
           exit 1
 
-      - name: Start web dev server
+      - name: Start web preview server (production build)
         run: |
-          pnpm --filter @vite-bastion/web dev &
+          pnpm --filter @vite-bastion/web preview --port 5173 --host &
           echo $! > web.pid
 
-      - name: Wait for web dev server
+      - name: Wait for web preview server
         run: |
           for i in {1..30}; do
             if curl -sf http://localhost:5173/vite-plus-bastion/ >/dev/null 2>&1; then
-              echo "Web dev server is ready"
+              echo "Web preview server is ready"
               exit 0
             fi
-            echo "Waiting for web dev server... ($i/30)"
+            echo "Waiting for web preview server... ($i/30)"
             sleep 2
           done
-          echo "Web dev server failed to start"
+          echo "Web preview server failed to start"
           exit 1
 
       - name: Install Playwright browsers
