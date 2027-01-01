@@ -65,12 +65,41 @@ jobs:
       - name: Start API server
         run: |
           pnpm --filter @vite-bastion/api dev &
-          sleep 10
+          echo $! > api.pid
+
+      - name: Wait for API server
+        run: |
+          for i in {1..30}; do
+            if curl -sf http://localhost:3000/api/health | grep -q '"status":"ok"'; then
+              echo "API server is ready"
+              exit 0
+            fi
+            echo "Waiting for API server... ($i/30)"
+            sleep 2
+          done
+          echo "API server failed to start"
+          exit 1
 
       - name: Start web dev server
         run: |
           pnpm --filter @vite-bastion/web dev &
-          sleep 15
+          echo $! > web.pid
+
+      - name: Wait for web dev server
+        run: |
+          for i in {1..30}; do
+            if curl -sf http://localhost:5173/vite-plus-bastion/ >/dev/null 2>&1; then
+              echo "Web dev server is ready"
+              exit 0
+            fi
+            echo "Waiting for web dev server... ($i/30)"
+            sleep 2
+          done
+          echo "Web dev server failed to start"
+          exit 1
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Run E2E tests
         run: pnpm run test:e2e
