@@ -33,7 +33,9 @@ export default tseslint.config(
       "**/vitest.config.ts",
       "vite.config.ts",
       "knip.json",
-      "commitlint.config.cjs"
+      "commitlint.config.cjs",
+      "playwright.config.ts",
+      "e2e/**",
     ],
   },
   {

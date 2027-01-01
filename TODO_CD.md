@@ -377,7 +377,8 @@ pnpm --filter @vite-bastion/api add kysely
       better-auth already shares) and `database.ts`;
       `src/modules/tasks/{routes,mappers}.ts` serves the six GET endpoints
       against the contracts; the five placeholder JSON files are deleted
-      (only `usersPlaceHolder.json` stays, until a real `/api/users` exists).
+      (`usersPlaceHolder.json` followed once `GET /api/users` landed, see
+      6.3).
       The web dev server proxies `${base}api` to `127.0.0.1:3000` — in every
       deployed environment Caddy already does that.
       `tests/tasks.test.ts` skips itself until migration 0002 is in
@@ -401,8 +402,19 @@ pnpm --filter @vite-bastion/api add kysely
       move twice. A demo board is seeded straight into the target database
       (not versioned — recreate it if the database is rebuilt).
 
-- [ ] 6.3 Then, entity by entity — back: endpoint, zod schema, migration,
+- [x] 6.3 Then, entity by entity — back: endpoint, zod schema, migration,
       tests; front: creation, modification and deletion forms
+
+      Done, slice by slice: tasks (v0.15.0), project columns (v0.16.0),
+      tags (v0.17.0), then projects and users — `POST /api/projects`,
+      `POST /api/projects/:id/members` (server-side email lookup,
+      migration 0005 `project_members`, idempotent add),
+      `GET /api/users` reading the better-auth table (the last placeholder
+      JSON file is gone), plus the web project-switcher menu (switch board
+      / add a member by email / create a board), the `?project=` query the
+      board follows, and the "My projects" page. Left out on purpose:
+      project rename/delete and sub-task forms (sub-tasks dropped by
+      decision; priorities remain seed data, no CRUD).
 
 ## Known risks
 

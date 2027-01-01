@@ -189,14 +189,14 @@ BREAKING CHANGE: requires Node >=20
   Update references to eslint.config.js / AGENTS.md if you rename configs.
 -->
 
-Conventions are enforced by ESLint (flat config, strict type-checked) and Prettier. See [eslint.config.js](./eslint.config.js) and [AGENTS.md](./AGENTS.md) for the authoritative list.
+Conventions are enforced by ESLint (flat config, strict type-checked) and oxfmt (`vp fmt`). See [eslint.config.js](./eslint.config.js) and [AGENTS.md](./AGENTS.md) for the authoritative list.
 
 - Filenames are `kebab-case` (`unicorn/filename-case`).
 - No default exports (`import/no-default-export: error`).
 - Type-only imports use `import type` (`@typescript-eslint/consistent-type-imports` with `prefer: "type-imports"`).
 - Import order: `builtin → external → internal → parent → sibling → index`, grouped with newlines and alphabetized (`import-x/order`).
 - Modules: with `verbatimModuleSyntax: true`, use `.js` extensions in relative imports and `import type` for types.
-- Prettier: `semi: true`, `singleQuote: true`, `tabWidth: 2`, `trailingComma: "es5"`, `printWidth: 100`.
+- oxfmt (`vp fmt`): `semi: true`, `singleQuote: true`, `tabWidth: 2`, `trailingComma: "es5"`, `printWidth: 100`.
 - No abbreviations: `unicorn/name-replacements` with `allowList: { i: true, j: true }`; prefer verbose names.
 - Naming:
   - `variable` / `parameter` / `method` → `camelCase` (a `const` variable may be `UPPER_CASE`)
@@ -287,7 +287,7 @@ zizmor --persona pedantic .
 ## Testing (Testing Requirements)
 
 - Framework: [Vitest](https://vitest.dev) with `globals: true`, so `describe`/`it`/`expect` are available without imports (see [vitest.config.ts](./vitest.config.ts)).
-- Location: `apps/api/tests/**/*.test.ts` and `apps/web/tests/**/*.test.ts` (smoke test: `apps/api/tests/hello.test.ts` → `apps/api/src/index.ts` `logHello()`).
+- Location: `apps/api/tests/**/*.test.ts`, the web suites colocated under `apps/web/src/**`, and `apps/web/tests/**/*.test.ts`.
 - Coverage: 80% thresholds for lines/functions/branches/statements (enforced via `pnpm run test:coverage` → `reports/coverage/`). `pnpm test` runs without coverage for speed.
 
 ```bash

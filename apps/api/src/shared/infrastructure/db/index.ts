@@ -17,3 +17,4 @@ export * from './project.js';
 export * from './sub-task.js';
 export * from './tag.js';
 export * from './task.js';
+export * from './user.js';

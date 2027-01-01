@@ -22,26 +22,22 @@ onMounted(() => {
         usersById.value[userId] = user;
       })
       .catch(() => {
-        // placeholder data may be missing; the avatar stays empty
+        // placeholder data may be missing; the card keeps the person icon
       });
   }
 });
 </script>
 
 <template>
-  <ul class="flex flex-row -space-x-3">
-    <li
-      v-for="userId in previewIds"
-      :key="userId"
-      class="flex size-10 items-center justify-center rounded-full border-2 border-subtle bg-surface p-0.5"
-    >
-      <UserAvatar v-if="usersById[userId]" :user="usersById[userId]" />
+  <ul class="flex flex-row -space-x-2">
+    <li v-for="userId in previewIds" :key="userId">
+      <UserAvatar :user="usersById[userId] ?? { id: userId, name: '', avatar: '' }" />
     </li>
     <li
       v-if="userIds.length > 3"
-      class="flex h-10 w-10 items-center justify-center rounded-full border-2 border-subtle bg-surface p-0.5"
+      class="flex size-8 items-center justify-center rounded-full border-2 border-surface bg-subtle text-xs font-bold text-text"
     >
-      <p class="font-bold">+{{ userIds.length - 3 }}</p>
+      +{{ userIds.length - 3 }}
     </li>
   </ul>
 </template>

@@ -1,0 +1,128 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment (production or staging)'
+        default: 'production'
+        type: string
+      image-tag:
+        description: 'Image tag to rollback to (SHA or latest)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  rollback:
+    name: Rollback deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Join tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+
+      - name: Write deploy key
+        env:
+          PC_SSH_KEY: ${{ secrets.PC_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PC_SSH_KEY" > ~/.ssh/gha_deploy
+          chmod 600 ~/.ssh/gha_deploy
+
+      - name: Rollback to specified image tag
+        env:
+          PC_HOST: ${{ secrets.PC_HOST }}
+          PC_USER: erithered
+          ROLLBACK_TAG: ${{ github.event.inputs.image-tag }}
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+        run: |
+          ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            "$PC_USER@$PC_HOST" << 'ENDSSH'
+          set -euo pipefail
+          cd ~/vite-plus-bastion
+
+          echo "Rolling back to tag: $ROLLBACK_TAG on $ENVIRONMENT"
+
+          # Pull the rollback images
+          docker pull ghcr.io/sirerithered/vite-plus-bastion-web:$ROLLBACK_TAG
+          docker pull ghcr.io/sirerithered/vite-plus-bastion-api:$ROLLBACK_TAG
+
+          if [ "$ENVIRONMENT" = "staging" ]; then
+            WEB_CONTAINER="vite-plus-bastion-web-staging"
+            API_CONTAINER="vite-plus-bastion-api-staging"
+            COMPOSE_FILES="-f infra/compose.yml -f infra/compose.staging.yml --project-name staging"
+            WEB_PORT="8081"
+            API_PORT="3001"
+          else
+            WEB_CONTAINER="vite-plus-bastion-web"
+            API_CONTAINER="vite-plus-bastion-api"
+            COMPOSE_FILES="-f infra/compose.yml"
+            WEB_PORT="80"
+            API_PORT="3000"
+          fi
+
+          # Deploy with rollback images
+          TAG=$ROLLBACK_TAG docker compose $COMPOSE_FILES up -d --pull always
+
+          # Wait for healthchecks
+          echo "Waiting for API healthcheck..."
+          for i in {1..30}; do
+            if docker inspect --format='{{.State.Health.Status}}' "$API_CONTAINER" 2>/dev/null | grep -q healthy; then
+              echo "API is healthy"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "API healthcheck timeout"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "Waiting for web (nginx)..."
+          for i in {1..30}; do
+            if curl -sf "http://127.0.0.1:$WEB_PORT" >/dev/null 2>&1; then
+              echo "Web is responding"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "Web healthcheck timeout"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Smoke test
+          echo "Running smoke test..."
+          for i in {1..10}; do
+            if curl -sf "http://127.0.0.1:$API_PORT/api/health" | grep -q '"status":"ok"'; then
+              echo "Smoke test passed"
+              break
+            fi
+            if [ $i -eq 10 ]; then
+              echo "Smoke test failed after rollback"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Update caddy route (production only)
+          if [ "$ENVIRONMENT" = "production" ]; then
+            cp infra/proxy/route.caddy ~/edge/routes/vite-plus-bastion.caddy
+            docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+          fi
+
+          echo "Rollback successful"
+          ENDSSH

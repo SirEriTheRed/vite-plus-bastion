@@ -47,33 +47,37 @@ describe.skipIf(!databaseUrl)('session protection', () => {
     expect.hasAssertions();
 
     const app = createTestApp();
-
-    const anonymous = await app.inject({ method: 'GET', url: '/api/me' });
-
-    expect(anonymous.statusCode).toBe(401);
-    expect(anonymous.json()).toStrictEqual({ error: 'unauthorized' });
-
+    // the row is created against the real database, so it is removed again:
+    // leaked fixtures pile up as phantom accounts in the member picker
     const email = `me-${Date.now()}@test.dev`;
-    const signUp = await app.inject({
-      method: 'POST',
-      url: '/api/auth/sign-up/email',
-      payload: { email, password: 'password123', name: 'Me' },
-    });
+    try {
+      const anonymous = await app.inject({ method: 'GET', url: '/api/me' });
 
-    expect(signUp.statusCode).toBe(200);
+      expect(anonymous.statusCode).toBe(401);
+      expect(anonymous.json()).toStrictEqual({ error: 'unauthorized' });
 
-    const cookie = getSessionCookie(signUp.cookies);
+      const signUp = await app.inject({
+        method: 'POST',
+        url: '/api/auth/sign-up/email',
+        payload: { email, password: 'password123', name: 'Me' },
+      });
 
-    const me = await app.inject({
-      method: 'GET',
-      url: '/api/me',
-      cookies: { [cookie.name]: cookie.value },
-    });
+      expect(signUp.statusCode).toBe(200);
 
-    expect(me.statusCode).toBe(200);
-    expect(me.json()).toMatchObject({ user: { email } });
+      const cookie = getSessionCookie(signUp.cookies);
 
-    await app.close();
+      const me = await app.inject({
+        method: 'GET',
+        url: '/api/me',
+        cookies: { [cookie.name]: cookie.value },
+      });
+
+      expect(me.statusCode).toBe(200);
+      expect(me.json()).toMatchObject({ user: { email } });
+    } finally {
+      await app.database.query('delete from "user" where "email" = $1', [email]);
+      await app.close();
+    }
   });
 
   it('proxies a GET through the auth catch-all without a body', async () => {

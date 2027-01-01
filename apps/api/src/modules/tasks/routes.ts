@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: MIT
 
 import {
+  projectCreateSchema,
+  projectMemberCreateSchema,
   tagCreateSchema,
   tagUpdateSchema,
   taskColumnCreateSchema,
@@ -13,6 +15,8 @@ import {
 } from '@vite-bastion/contracts';
 import type {
   Project,
+  ProjectCreate,
+  ProjectMemberCreate,
   TagCreate,
   TagUpdate,
   Task,
@@ -21,6 +25,7 @@ import type {
   TaskColumnRename,
   TaskCreate,
   TaskUpdate,
+  User,
 } from '@vite-bastion/contracts';
 import type { FastifyInstance } from 'fastify';
 import type { Kysely, Selectable } from 'kysely';
@@ -92,6 +97,32 @@ async function findTasksForColumns(
 // need a `Querystring` key, which the naming rules reject — the query is
 // cast and parsed by hand instead, with a 400 on anything that is not an
 // integer (validation arrives properly with 6.3's zod schemas).
+
+// better-auth owns the `user` rows; this is the wire shape (image may be
+// null in storage, the contract wants a string).
+function buildUser(row: { id: string; name: string; image: string | null }): User {
+  return { id: row.id, name: row.name, avatar: row.image ?? '' };
+}
+
+// Memberships and users in two queries, keyed by project — the codebase maps
+// related rows by hand instead of joining.
+async function findMembersByProject(database: Kysely<Database>): Promise<Map<number, User[]>> {
+  const memberships = await database.selectFrom('projectMembers').selectAll().execute();
+  const users = await database.selectFrom('user').select(['id', 'name', 'image']).execute();
+  const usersById = new Map(users.map((user) => [user.id, user]));
+  const membersByProject = new Map<number, User[]>();
+  for (const membership of memberships) {
+    const user = usersById.get(membership.userId);
+    if (!user) {
+      continue;
+    }
+    const members = membersByProject.get(membership.projectId) ?? [];
+    members.push(buildUser(user));
+    membersByProject.set(membership.projectId, members);
+  }
+  return membersByProject;
+}
+
 export function addTaskRoutes(fastify: FastifyInstance): void {
   const database = createKysely(fastify.database);
 
@@ -144,6 +175,7 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
       .orderBy('position')
       .execute();
     const tasksByColumn = await findTasksForColumns(database, columns);
+    const membersByProject = await findMembersByProject(database);
     return projects.map((project): Project => ({
       id: project.id,
       title: project.title,
@@ -155,7 +187,111 @@ export function addTaskRoutes(fastify: FastifyInstance): void {
           position: column.position,
           tasks: tasksByColumn.get(column.id) ?? [],
         })),
+      members: membersByProject.get(project.id) ?? [],
     }));
+  });
+
+  fastify.get('/api/users', async () => {
+    const rows = await database
+      .selectFrom('user')
+      .select(['id', 'name', 'image'])
+      .orderBy('name')
+      .execute();
+    return rows.map(buildUser);
+  });
+
+  fastify.post(
+    '/api/projects',
+    {
+      schema: {
+        body: projectCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const body = request.body as ProjectCreate;
+      const inserted = await database
+        .insertInto('projects')
+        .values({ title: body.title })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+      return reply.code(201).send({
+        id: inserted.id,
+        title: inserted.title,
+        columns: [],
+        members: [],
+      });
+    }
+  );
+
+  // Adding a member is idempotent (the composite primary key swallows the
+  // duplicate) and returns the project's members as they now stand.
+  fastify.post(
+    '/api/projects/:id/members',
+    {
+      schema: {
+        body: projectMemberCreateSchema,
+      },
+    },
+    async (request, reply) => {
+      const parameters = request.params as { id?: string };
+      const projectId = Number(parameters.id);
+      if (!Number.isInteger(projectId)) {
+        return reply.code(400).send({ error: 'project id must be an integer' });
+      }
+      const body = request.body as ProjectMemberCreate;
+      const project = await database
+        .selectFrom('projects')
+        .select('id')
+        .where('id', '=', projectId)
+        .executeTakeFirst();
+      if (!project) {
+        return reply.code(404).send({ error: 'project not found' });
+      }
+      const user = await database
+        .selectFrom('user')
+        .select('id')
+        .where('id', '=', body.userId)
+        .executeTakeFirst();
+      if (!user) {
+        return reply.code(404).send({ error: 'user not found' });
+      }
+      await database
+        .insertInto('projectMembers')
+        .values({ projectId, userId: body.userId })
+        .onConflict((conflict) => conflict.doNothing())
+        .execute();
+      const membersByProject = await findMembersByProject(database);
+      return membersByProject.get(projectId) ?? [];
+    }
+  );
+
+  // Removing a member is idempotent too (deleting a missing row is a no-op)
+  // and answers with the members that remain.
+  fastify.delete('/api/projects/:id/members/:userId', async (request, reply) => {
+    const parameters = request.params as { id?: string; userId?: string };
+    const projectId = Number(parameters.id);
+    if (!Number.isInteger(projectId)) {
+      return reply.code(400).send({ error: 'project id must be an integer' });
+    }
+    const userId = parameters.userId;
+    if (!userId) {
+      return reply.code(400).send({ error: 'user id is required' });
+    }
+    const project = await database
+      .selectFrom('projects')
+      .select('id')
+      .where('id', '=', projectId)
+      .executeTakeFirst();
+    if (!project) {
+      return reply.code(404).send({ error: 'project not found' });
+    }
+    await database
+      .deleteFrom('projectMembers')
+      .where('projectId', '=', projectId)
+      .where('userId', '=', userId)
+      .execute();
+    const membersByProject = await findMembersByProject(database);
+    return membersByProject.get(projectId) ?? [];
   });
 
   fastify.get('/api/project-columns', async (request, reply) => {

@@ -4,7 +4,7 @@
 
 import type { User } from '@vite-bastion/contracts';
 
-const USERS_URL = `${import.meta.env.BASE_URL}usersPlaceHolder.json`;
+const USERS_URL = `${import.meta.env.BASE_URL}api/users`;
 
 export async function fetchUser(userId: string): Promise<User> {
   const response = await fetch(USERS_URL);
@@ -23,8 +23,7 @@ export async function fetchUser(userId: string): Promise<User> {
   return user;
 }
 
-// The assignable-user picker loads the whole placeholder list once; it moves
-// to /api/users when that endpoint exists (TODO 6.3).
+// The assignable-user picker loads the whole list once.
 export async function fetchUsers(): Promise<User[]> {
   const response = await fetch(USERS_URL);
 

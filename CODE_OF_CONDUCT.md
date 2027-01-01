@@ -39,7 +39,7 @@ speaking at an event as a project representative.
 
 If something feels off, say so early. Reach the maintainer at
 <azelann.borde@gmail.com>, or open a
-[draft security advisory](https://github.com/SirEriTheRed/ts-bastion/security/advisories/new)
+[draft security advisory](https://github.com/SirEriTheRed/vite-plus-bastion/security/advisories/new)
 for private or security-sensitive reports. Reports are reviewed promptly and fairly.
 Privacy of everyone involved is respected, retaliation isn't tolerated, and only what's
 needed to keep people safe gets shared.
