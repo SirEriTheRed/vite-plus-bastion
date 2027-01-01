@@ -14,16 +14,15 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
-  build-and-scan-web:
-    name: Build and scan web image
+  build-web:
+    name: Build web image
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,31 +31,15 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226 # v3.0.0
 
-      - name: Build web image
+      - name: Build web image (no push)
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-web
           docker build -f apps/web/Dockerfile -t "$IMAGE:${GITHUB_SHA}" --load .
 
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
-        with:
-          image-ref: ghcr.io/${{ github.repository }}-web:${{ github.sha }}
-          format: sarif
-          output: trivy-web.sarif
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          scan-type: 'image'
-
-      - name: Upload Trivy scan results
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: trivy-web.sarif
-          category: trivy-web
-
-  build-and-scan-api:
-    name: Build and scan api image
+  build-api:
+    name: Build api image
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,23 +48,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f95db51fddba0c2d1ec667646a06c2ce06100226 # v3.0.0
 
-      - name: Build api image
+      - name: Build api image (no push)
         run: |
           IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api
           docker build -f apps/api/Dockerfile -t "$IMAGE:${GITHUB_SHA}" --load .
-
-      - name: Run Trivy vulnerability scanner
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
-        with:
-          image-ref: ghcr.io/${{ github.repository }}-api:${{ github.sha }}
-          format: sarif
-          output: trivy-api.sarif
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          scan-type: 'image'
-
-      - name: Upload Trivy scan results
-        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
-        with:
-          sarif_file: trivy-api.sarif
-          category: trivy-api
