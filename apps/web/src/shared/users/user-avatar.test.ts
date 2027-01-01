@@ -70,7 +70,7 @@ describe('userAvatar', () => {
     const unmount = createMountedHost(UserAvatarList, { userIds: ['dead'] });
     await nextTick();
 
-    expect(document.body.querySelector('svg')).not.toBeNull();
+    expect(document.body.textContent).toContain('?');
 
     unmount();
   });

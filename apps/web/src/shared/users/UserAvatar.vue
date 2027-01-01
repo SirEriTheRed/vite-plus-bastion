@@ -10,10 +10,10 @@ import { AvatarFallback, AvatarImage, AvatarRoot } from 'reka-ui';
 import type { User } from '@vite-bastion/contracts';
 
 // Avatar with initials fallback: shared by the assignees picker and the
-// task cards. The fallback sits on a per-user color picked from the palette;
-// users without a name (pending or deleted accounts) fall back to a person
-// icon instead of blank text. `decorative` hides the fallback from screen
-// readers when the avatar sits next to the user's name anyway.
+// task cards. The fallback sits on a per-user color picked from the palette
+// and shows "?" for accounts that no longer resolve, so every surface
+// renders the same way. `decorative` hides the fallback from screen readers
+// when the avatar sits next to the user's name anyway.
 withDefaults(defineProps<{ user: User; decorative?: boolean }>(), { decorative: true });
 
 const FALLBACK_BACKGROUND_CLASSES = [
@@ -57,18 +57,7 @@ function buildInitials(name: string): string {
       :class="buildFallbackBackground(user.id)"
       :aria-hidden="decorative ? 'true' : undefined"
     >
-      <svg
-        v-if="buildInitials(user.name) === ''"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        class="size-5"
-        fill="currentColor"
-      >
-        <path
-          d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"
-        />
-      </svg>
-      <template v-else>{{ buildInitials(user.name) }}</template>
+      {{ buildInitials(user.name) || '?' }}
     </AvatarFallback>
   </AvatarRoot>
 </template>
