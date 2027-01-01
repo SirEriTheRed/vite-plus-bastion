@@ -22,7 +22,7 @@ onMounted(() => {
         usersById.value[userId] = user;
       })
       .catch(() => {
-        // placeholder data may be missing; the avatar stays empty
+        // placeholder data may be missing; the card keeps the person icon
       });
   }
 });
@@ -35,7 +35,7 @@ onMounted(() => {
       :key="userId"
       class="flex size-10 items-center justify-center rounded-full border-2 border-subtle bg-surface p-0.5"
     >
-      <UserAvatar v-if="usersById[userId]" :user="usersById[userId]" />
+      <UserAvatar :user="usersById[userId] ?? { id: userId, name: '', avatar: '' }" />
     </li>
     <li
       v-if="userIds.length > 3"
