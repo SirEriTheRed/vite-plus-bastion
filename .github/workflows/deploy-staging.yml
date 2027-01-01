@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+name: Deploy Staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  deploy-staging:
+    name: Deploy to staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+    secrets: inherit

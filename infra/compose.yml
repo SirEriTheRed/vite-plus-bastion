@@ -9,6 +9,12 @@ services:
     container_name: vite-plus-bastion-web
     networks:
       - edge
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:80']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped
 
   api:
@@ -20,6 +26,7 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
+      start_period: 10s
     networks:
       - edge
       - data

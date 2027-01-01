@@ -18,7 +18,7 @@ env:
 on:
   workflow_call:
   push:
-    branches: [develop]
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -81,6 +81,12 @@ jobs:
       - run: pnpm run test:coverage
       - run: pnpm exec knip
       - run: pnpm run depcruise
+
+  docker-build:
+    name: Docker Build Check
+    uses: ./.github/workflows/docker-build.yml
+    permissions:
+      contents: read
 
   commitlint:
     name: Commitlint

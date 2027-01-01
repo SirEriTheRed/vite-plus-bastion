@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+# Staging override: different ports, project name, and database
+# Usage: docker compose -f infra/compose.yml -f infra/compose.staging.yml --project-name staging up -d
+
+services:
+  web:
+    image: ghcr.io/sirerithered/vite-plus-bastion-web:${TAG:-latest}
+    container_name: vite-plus-bastion-web-staging
+    networks:
+      - edge
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8081']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8081:80'
+
+  api:
+    image: ghcr.io/sirerithered/vite-plus-bastion-api:${TAG:-latest}
+    container_name: vite-plus-bastion-api-staging
+    env_file: .env.staging
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3001/api/health']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    networks:
+      - edge
+      - data
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:3001:3000'
+
+# edge: created by the shared edge (infra/edge/), see README.md.
+# data: created by the db stack (infra/db/compose.staging.yml).
+networks:
+  edge:
+    external: true
+    name: edge
+  data:
+    external: true
+    name: data

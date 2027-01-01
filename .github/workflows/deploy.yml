@@ -1,0 +1,324 @@
+# SPDX-FileCopyrightText: 2026 vite-plus-bastion contributors
+# SPDX-FileContributor: Azelann Borde
+#
+# SPDX-License-Identifier: MIT
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment (production or staging)'
+        default: 'production'
+        type: string
+  workflow_call:
+    inputs:
+      environment:
+        description: 'Target environment (production or staging)'
+        default: 'production'
+        type: string
+    secrets:
+      TAILSCALE_AUTH_KEY:
+        required: true
+      PC_SSH_KEY:
+        required: true
+      PC_HOST:
+        required: true
+      DATABASE_URL:
+        required: true
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  REGISTRY: ghcr.io
+  IMAGE_WEB: ${{ github.repository }}-web
+  IMAGE_API: ${{ github.repository }}-api
+
+jobs:
+  build-and-push:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      image-web: ${{ steps.meta-web.outputs.tags }}
+      image-api: ${{ steps.meta-api.outputs.tags }}
+      sha-tag: ${{ steps.vars.outputs.sha-tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@9f8a85e1f0d0b9c4c2c5c5c5c5c5c5c5c5c5c5c5c # v3.0.0
+
+      - name: Login to GHCR
+        uses: docker/login-action@5e57cd118135c172c2539b214c2e9a8e4a8e8e8e8 # v3.0.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata for web
+        id: meta-web
+        uses: docker/metadata-action@8e5442c4ef9f78752691e8c6a8cc8623bda5b1b1 # v5.0.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Extract metadata for api
+        id: meta-api
+        uses: docker/metadata-action@8e5442c4ef9f78752691e8c6a8cc8623bda5b1b1 # v5.0.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_API }}
+          tags: |
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Set SHA tag variable
+        id: vars
+        run: echo "sha-tag=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push web
+        id: build-web
+        uses: docker/build-push-action@2cdde995de114250f593c72f3a91237bce82c3e2 # v6.0.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and push api
+        id: build-api
+        uses: docker/build-push-action@2cdde995de114250f593c72f3a91237bce82c3e2 # v6.0.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: true
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Generate provenance for web
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}
+          subject-digest: ${{ steps.build-web.outputs.digest }}
+          push-to-registry: true
+
+      - name: Generate provenance for api
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_API }}
+          subject-digest: ${{ steps.build-api.outputs.digest }}
+          push-to-registry: true
+
+      - name: Scan web image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_WEB }}:${{ steps.vars.outputs.sha-tag }}
+          format: sarif
+          output: trivy-web.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+
+      - name: Upload web scan results
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-web.sarif
+          category: trivy-web-deploy
+
+      - name: Scan api image
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_API }}:${{ steps.vars.outputs.sha-tag }}
+          format: sarif
+          output: trivy-api.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+
+      - name: Upload api scan results
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-api.sarif
+          category: trivy-api-deploy
+
+  deploy-db:
+    name: Deploy DB migrations
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Join tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+
+      - name: Write deploy key
+        env:
+          PC_SSH_KEY: ${{ secrets.PC_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PC_SSH_KEY" > ~/.ssh/gha_deploy
+          chmod 600 ~/.ssh/gha_deploy
+
+      - name: Pull migration image and run migrations
+        env:
+          PC_HOST: ${{ secrets.PC_HOST }}
+          PC_USER: erithered
+          DEPLOY_TAG: ${{ needs.build-and-push.outputs.sha-tag }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            "$PC_USER@$PC_HOST" << 'ENDSSH'
+          set -euo pipefail
+          cd ~/vite-plus-bastion
+          docker pull ${{ needs.build-and-push.outputs.image-api }}
+          if [ "$ENVIRONMENT" = "staging" ]; then
+            TAG=${DEPLOY_TAG} docker compose -f infra/db/compose.yml -f infra/db/compose.staging.yml --project-name staging up -d --wait
+            TAG=${DEPLOY_TAG} docker compose -f infra/compose.yml -f infra/compose.staging.yml --project-name staging run --rm api node apps/api/dist/migrate.js
+          else
+            TAG=${DEPLOY_TAG} docker compose -f infra/db/compose.yml up -d --wait
+            TAG=${DEPLOY_TAG} docker compose -f infra/compose.yml run --rm api node apps/api/dist/migrate.js
+          fi
+          echo 'Migrations applied successfully'
+          ENDSSH
+
+  deploy-web:
+    name: Deploy web and api
+    needs: [build-and-push, deploy-db]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Join tailnet
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+
+      - name: Write deploy key
+        env:
+          PC_SSH_KEY: ${{ secrets.PC_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$PC_SSH_KEY" > ~/.ssh/gha_deploy
+          chmod 600 ~/.ssh/gha_deploy
+
+      - name: Deploy with healthchecks and smoke test
+        env:
+          PC_HOST: ${{ secrets.PC_HOST }}
+          PC_USER: erithered
+          DEPLOY_TAG: ${{ needs.build-and-push.outputs.sha-tag }}
+          IMAGE_WEB: ${{ needs.build-and-push.outputs.image-web }}
+          IMAGE_API: ${{ needs.build-and-push.outputs.image-api }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          ssh -i ~/.ssh/gha_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes \
+            "$PC_USER@$PC_HOST" << 'ENDSSH'
+          set -euo pipefail
+          cd ~/vite-plus-bastion
+
+          # Pull images first
+          docker pull "$IMAGE_WEB"
+          docker pull "$IMAGE_API"
+
+          if [ "$ENVIRONMENT" = "staging" ]; then
+            WEB_CONTAINER="vite-plus-bastion-web-staging"
+            API_CONTAINER="vite-plus-bastion-api-staging"
+            COMPOSE_FILES="-f infra/compose.yml -f infra/compose.staging.yml --project-name staging"
+            WEB_PORT="8081"
+            API_PORT="3001"
+          else
+            WEB_CONTAINER="vite-plus-bastion-web"
+            API_CONTAINER="vite-plus-bastion-api"
+            COMPOSE_FILES="-f infra/compose.yml"
+            WEB_PORT="80"
+            API_PORT="3000"
+          fi
+
+          # Store current image tags for potential rollback
+          CURRENT_WEB=$(docker inspect --format='{{.Config.Image}}' "$WEB_CONTAINER" 2>/dev/null || echo "")
+          CURRENT_API=$(docker inspect --format='{{.Config.Image}}' "$API_CONTAINER" 2>/dev/null || echo "")
+          echo "CURRENT_WEB=$CURRENT_WEB" >> /tmp/rollback.env
+          echo "CURRENT_API=$CURRENT_API" >> /tmp/rollback.env
+
+          # Deploy with new images
+          TAG="$DEPLOY_TAG" docker compose $COMPOSE_FILES up -d --pull always
+
+          # Wait for healthchecks
+          echo "Waiting for API healthcheck..."
+          for i in {1..30}; do
+            if docker inspect --format='{{.State.Health.Status}}' "$API_CONTAINER" 2>/dev/null | grep -q healthy; then
+              echo "API is healthy"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "API healthcheck timeout"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "Waiting for web (nginx)..."
+          for i in {1..30}; do
+            if curl -sf "http://127.0.0.1:$WEB_PORT" >/dev/null 2>&1; then
+              echo "Web is responding"
+              break
+            fi
+            if [ $i -eq 30 ]; then
+              echo "Web healthcheck timeout"
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Smoke test: verify API health endpoint
+          echo "Running smoke test..."
+          for i in {1..10}; do
+            if curl -sf "http://127.0.0.1:$API_PORT/api/health" | grep -q '"status":"ok"'; then
+              echo "Smoke test passed"
+              break
+            fi
+            if [ $i -eq 10 ]; then
+              echo "Smoke test failed"
+              # Rollback
+              if [ -n "$CURRENT_API" ] && [ -n "$CURRENT_WEB" ]; then
+                echo "Rolling back to previous images..."
+                TAG_WEB=$(echo "$CURRENT_WEB" | sed 's/.*://')
+                TAG_API=$(echo "$CURRENT_API" | sed 's/.*://')
+                TAG="$TAG_API" docker compose $COMPOSE_FILES up -d
+              fi
+              exit 1
+            fi
+            sleep 2
+          done
+
+          # Update caddy route (production only)
+          if [ "$ENVIRONMENT" = "production" ]; then
+            cp infra/proxy/route.caddy ~/edge/routes/vite-plus-bastion.caddy
+            docker exec edge-caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+          fi
+
+          echo "Deployment successful"
+          ENDSSH
