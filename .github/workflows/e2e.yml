@@ -79,7 +79,7 @@ jobs:
 
       - name: Start static web server (production build)
         run: |
-          npx serve -s apps/web/dist -l 5173 &
+          pnpm --filter @vite-bastion/web preview --port 5173 --host &
           echo $! > web.pid
 
       - name: Wait for static web server
